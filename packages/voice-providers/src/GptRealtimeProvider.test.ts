@@ -299,6 +299,19 @@ describe('GptRealtimeProvider', () => {
       expect(String(req?.instructions)).toContain('task done: 3 files changed');
     });
 
+    it('bars tool calls from the OOB response', async () => {
+      // An OOB response's items never enter the conversation, so a tool call
+      // made inside one can never be answered: the function output is rejected
+      // with invalid_tool_call_id, which arrives as a session error.
+      const { provider, last } = build({ withTransport: true });
+      const { opts } = makeDelegate();
+      await provider.start(opts);
+
+      await provider.injectAssistantContext('task done: 3 files changed');
+
+      expect(last().transport!.requests[0]?.tool_choice).toBe('none');
+    });
+
     it('holds injections while a model turn is active and drains one per turn_done', async () => {
       const { provider, last } = build({ withTransport: true });
       const { opts } = makeDelegate();
@@ -384,6 +397,35 @@ describe('GptRealtimeProvider', () => {
   });
 
   describe('auto-recovery', () => {
+    it('keeps the session when the server rejects a single event', async () => {
+      // Real payload shape from a live drop: a per-event rejection arriving on
+      // the same channel as fatal errors. Rebuilding on these is worse than the
+      // error itself — the replacement session has no real conversation, only
+      // the reseeded summary, and the model starts inventing turns.
+      vi.useFakeTimers();
+      const { provider, sessions } = build({ retryDelayMs: 50 });
+      const { opts, errors } = makeDelegate();
+      await provider.start(opts);
+
+      sessions[0].emit('error', {
+        type: 'error',
+        error: {
+          type: 'error',
+          error: {
+            type: 'invalid_request_error',
+            code: 'invalid_tool_call_id',
+            message: "Tool call ID 'call_WAkvF3dku8w023p5' not found in conversation.",
+          },
+        },
+      });
+      await vi.advanceTimersByTimeAsync(200);
+
+      expect(sessions.length).toBe(1); // no teardown, no rebuild
+      expect(sessions[0].closed).toBe(false);
+      expect(errors).toEqual([]);
+      vi.useRealTimers();
+    });
+
     it('recovers silently from a session error with one retry', async () => {
       vi.useFakeTimers();
       const { provider, sessions, cfgs, last } = build({ retryDelayMs: 50 });

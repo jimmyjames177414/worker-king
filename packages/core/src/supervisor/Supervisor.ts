@@ -208,9 +208,16 @@ export class Supervisor {
       case 'voice.state':
         this.server.broadcast('voice.state', (env as WsEnvelope<'voice.state'>).payload);
         return;
-      case 'voice.transcript':
-        this.server.broadcast('voice.transcript', (env as WsEnvelope<'voice.transcript'>).payload);
+      case 'voice.transcript': {
+        const t = (env as WsEnvelope<'voice.transcript'>).payload;
+        // Persist what was actually said. Voice turns otherwise leave no trace
+        // anywhere — captions are drawn and dropped — so "it said something I
+        // never asked for" is unfalsifiable after the fact. Finals only:
+        // interim transcripts fire per audio delta and would bury the log.
+        if (t.final) this.logger?.child('voice').info('transcript', { role: t.role, text: t.text });
+        this.server.broadcast('voice.transcript', t);
         return;
+      }
       case 'voice.audio_level':
         this.server.broadcast(
           'voice.audio_level',
@@ -221,6 +228,24 @@ export class Supervisor {
         // Not handled in this phase.
         return;
     }
+  }
+
+  /**
+   * Resolve whatever the voice model passed as a task id.
+   *
+   * It reliably reaches for a deictic id instead of the uuid it was handed —
+   * "current", "the task", sometimes an invented slug like
+   * "sprint_dashboard_status". Taken literally these miss, so `cancel_task`
+   * answers `{cancelled: false}` and the user's "stop" does nothing. Anything
+   * that isn't a live task id falls back to the only running task; with several
+   * running there is no defensible pick, so it stays literal and misses.
+   */
+  private resolveTaskId(raw: unknown): string {
+    // check() consults the durable store too, so a real id for an already
+    // finished task is kept and answered about rather than redirected.
+    const id = String(raw ?? '').trim();
+    if (id && this.tasks.check(id)) return id;
+    return this.runningTaskIds.size === 1 ? [...this.runningTaskIds][0] : id;
   }
 
   /**
@@ -257,7 +282,7 @@ export class Supervisor {
         return reply({ status: 'started', task_id: taskId, ...(cwd ? { folder: cwd } : {}) });
       }
       case 'check_task_status': {
-        const task = this.tasks.check(String(a.task_id ?? ''));
+        const task = this.tasks.check(this.resolveTaskId(a.task_id));
         return reply(
           task
             ? { state: task.state, latest: task.progress.at(-1)?.text ?? 'working on it' }
@@ -265,7 +290,7 @@ export class Supervisor {
         );
       }
       case 'cancel_task': {
-        const ok = this.tasks.cancel(String(a.task_id ?? ''));
+        const ok = this.tasks.cancel(this.resolveTaskId(a.task_id));
         return reply({ cancelled: ok });
       }
       default:

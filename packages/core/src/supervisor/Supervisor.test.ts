@@ -61,6 +61,72 @@ function fakeBrain(): Brain & { maxConcurrent: number } {
   };
 }
 
+/** A brain whose task `run` hangs until the task is aborted. */
+function hangingBrain(): Brain {
+  return {
+    id: 'hanging',
+    async respond(): Promise<string> {
+      return '';
+    },
+    run(_prompt: string, _events: TaskRunEvents, signal: AbortSignal): Promise<void> {
+      return new Promise((resolve) => signal.addEventListener('abort', () => resolve()));
+    },
+  };
+}
+
+describe('Supervisor voice tool ids', () => {
+  /** Send one voice.tool_call and return the tool result payload. */
+  async function callTool(
+    server: ReturnType<typeof fakeServer>,
+    client: ReturnType<typeof fakeClient>,
+    id: string,
+    name: string,
+    args: Record<string, unknown>,
+  ): Promise<Record<string, unknown>> {
+    server.dispatch(client, {
+      v: 1,
+      id,
+      kind: 'voice.tool_call',
+      ts: 0,
+      payload: { name, args },
+    } as WsEnvelope<'voice.tool_call'>);
+    await new Promise((r) => setTimeout(r, 5));
+    const last = client.sent.filter((s) => s.kind === 'voice.tool_result').at(-1);
+    return (last?.payload as { result: Record<string, unknown> }).result;
+  }
+
+  it('resolves a deictic task id to the one running task', async () => {
+    // The voice model reaches for "current" (or an invented slug) far more often
+    // than the uuid it was handed. Taken literally, cancel_task answers
+    // {cancelled: false} and the user's spoken "stop" does nothing at all.
+    const server = fakeServer();
+    new Supervisor(server as unknown as WsServer, new ConfigStore(), hangingBrain());
+    const client = fakeClient('c1');
+
+    const started = await callTool(server, client, 't1', 'delegate_to_worker', {
+      task: 'open the sprint app',
+    });
+    expect(started.status).toBe('started');
+
+    const status = await callTool(server, client, 't2', 'check_task_status', {
+      task_id: 'current',
+    });
+    expect(status.state).toBe('running');
+
+    const cancelled = await callTool(server, client, 't3', 'cancel_task', { task_id: 'current' });
+    expect(cancelled.cancelled).toBe(true);
+  });
+
+  it('stays literal when nothing is running, rather than guessing', async () => {
+    const server = fakeServer();
+    new Supervisor(server as unknown as WsServer, new ConfigStore(), hangingBrain());
+    const client = fakeClient('c1');
+
+    const cancelled = await callTool(server, client, 't1', 'cancel_task', { task_id: 'current' });
+    expect(cancelled.cancelled).toBe(false);
+  });
+});
+
 describe('Supervisor.handleChat serialization', () => {
   it('never runs brain.respond for two turns concurrently', async () => {
     const server = fakeServer();

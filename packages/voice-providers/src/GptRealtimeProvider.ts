@@ -75,6 +75,25 @@ interface TranscriptLine {
   text: string;
 }
 
+/**
+ * Server error codes that reject one event without invalidating the session.
+ * Deliberately a tight allowlist: anything unrecognised still counts as a drop,
+ * because wedging on a genuinely dead session is worse than a needless rebuild.
+ */
+const NON_FATAL_ERROR_CODES = new Set(['invalid_tool_call_id']);
+
+/**
+ * Dig the OpenAI error `code` out of a session error event. The payload nests
+ * it a few levels deep and the depth varies by transport
+ * (`{error: {error: {code}}}`), so search rather than index a fixed path.
+ */
+function serverErrorCode(cause: unknown, depth = 0): string | undefined {
+  if (depth > 4 || !cause || typeof cause !== 'object') return undefined;
+  const o = cause as Record<string, unknown>;
+  if (typeof o.code === 'string') return o.code;
+  return serverErrorCode(o.error, depth + 1);
+}
+
 export class GptRealtimeProvider implements VoiceProvider {
   readonly id = 'gpt-realtime' as const;
   private session?: RealtimeSessionLike;
@@ -213,9 +232,21 @@ export class GptRealtimeProvider implements VoiceProvider {
       });
     }
 
-    // A session error means the realtime connection is toast — try to recover.
+    // A session error usually means the realtime connection is toast — try to
+    // recover. But the same channel also carries per-event rejections that leave
+    // the session perfectly healthy, and rebuilding on those is worse than the
+    // error: the replacement session has no real conversation, only the
+    // reseeded text summary, which is where the model starts inventing turns.
     session.on('error', (...args: unknown[]) => {
       if (!live()) return;
+      const code = serverErrorCode(args[0]);
+      if (code && NON_FATAL_ERROR_CODES.has(code)) {
+        console.warn(
+          '[voice:gpt-realtime] server rejected an event, session kept',
+          fmt({ epoch, code, cause: describeError(args[0]) }),
+        );
+        return;
+      }
       void this.handleDrop(epoch, args[0]);
     });
 
@@ -416,6 +447,12 @@ export class GptRealtimeProvider implements VoiceProvider {
       transport.requestResponse({
         conversation: 'none',
         instructions: `Read this update to the user verbatim, naturally: "${text}"`,
+        // An OOB response's items never enter the conversation, so a tool call
+        // made inside one has no call id the server will accept output for:
+        // submitting it fails with `invalid_tool_call_id`, which arrives as a
+        // session error and tears down the whole session. Progress updates only
+        // need speech, so take tools off the table for this response.
+        tool_choice: 'none',
       });
     } else {
       this.session?.sendMessage(text);
