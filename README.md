@@ -16,7 +16,7 @@
 ## The problem with giving a voice assistant real tools
 
 Most desktop AI assistants are a chat box with a microphone. WorkerKing hands the full
-Claude Code toolset - `Bash`, `Write`, `Edit` - to something you drive by talking, and the
+Claude Code toolset (`Bash`, `Write`, `Edit`) to something you drive by talking, and the
 uncomfortable consequence is written into the source:
 
 > Voice is an *unauthenticated* interface - anyone within earshot can speak a turn.
@@ -24,8 +24,8 @@ uncomfortable consequence is written into the source:
 > <sub>[`packages/core/src/claude/toolPolicy.ts`](packages/core/src/claude/toolPolicy.ts)</sub>
 
 So the gate fails closed, in three specific ways you can check. A mutating tool call pops a
-confirmation in the chat window and **denies if nobody answers within 120 seconds, and
-denies immediately if no chat window is open at all** - there is no silent-approve path
+confirmation in the chat window, and denies if nobody answers within 120 seconds. It
+denies immediately if no chat window is open at all, so there is no silent-approve path
 ([`WsToolConfirmer.ts`](packages/core/src/claude/WsToolConfirmer.ts)). In `readonly` mode
 the policy is an *allow*-list, not a deny-list, precisely because a deny-list "fails open
 for any tool the SDK adds or renames later." And optional features that are not installed
@@ -40,32 +40,32 @@ pnpm daemon
 
 That handshake line is the whole integration contract: the daemon prints its port and
 token on stdout, and the Electron shell reads it to connect. Which is why the daemon runs
-headless on any OS - only the desktop shell needs Windows.
+headless on any OS: only the desktop shell needs Windows.
 
 ## What it does
 
-You talk to it (or type), and it routes real work - file editing, running commands,
-answering questions - to Claude Code, then narrates the results back in a natural voice.
-No alt-tabbing, no browser, no context switching.
+You talk to it (or type), and it routes real work (file editing, running commands,
+answering questions) to Claude Code, then narrates the results back in a natural voice.
+No alt-tabbing, no browser.
 
 | Feature | Detail |
 | --- | --- |
-| **Floating avatar overlay** | Transparent, click-through overlay window with an animated state machine (idle / listening / thinking / talking / alert). Lives in the corner of your desktop without stealing focus. |
-| **Voice I/O - GPT Realtime** | Full-duplex WebRTC voice via OpenAI GPT Realtime (`gpt-realtime-mini` or `gpt-4o-realtime`). Ephemeral keys are minted in the Electron main process, so your real API key never reaches the renderer. |
-| **Claude Code brain** | Rides your existing Claude Pro/Max subscription through the TypeScript Agent SDK - no extra API spend. The voice model delegates tasks and narrates progress as it streams in. |
-| **Tool-permission policy** | Every mutating tool call is allowed, denied, or escalated to a visible confirmation prompt. Pure and unit-tested, separate from the SDK and the WS bus. |
-| **Push-to-talk hotkey** | Global shortcut (default `Ctrl+Shift+Space`) toggles the voice session from anywhere in Windows. Configurable. |
-| **Explain-selection hotkey** | Select text in any app, press `Ctrl+Shift+E`, and WorkerKing explains it in a toast and speaks the answer. |
-| **Live captions** | Real-time captions bubble above the avatar as you speak and as it replies. |
-| **Wake word** | Opt-in hands-free start via the community openWakeWord `computer` model (v2 also answers to "hey computer"), running over onnxruntime-web in the overlay. Models are checked in. Wake is start-only and suspended during a session, so a false fire while idle costs one listening chime. |
-| **Expandable chat window** | Full transcript, task list, and settings panel from the system tray. |
-| **Capability discovery** | Detects your Claude skills, slash commands, agents, and MCP servers and builds a live capability manifest, refreshed as you add more. |
-| **Proactive notices** | Reminders, watch heads-ups, and `notify` tool calls surface as Windows toasts and spoken announcements. Off by default. |
-| **Screen awareness** | Optional screenshot capture for context, behind the same request/reply approval round-trip as tool confirmation. Off by default. |
-| **Memory** | Conversation memory persisted across sessions, with a nightly consolidation job. |
-| **Character cards** | SillyTavern-compatible character card import for custom personas. |
-| **Encrypted secrets** | API keys stored via Electron `safeStorage` (Windows DPAPI). Never written to disk in plaintext. |
-| **WSL + Windows hybrid** | The daemon runs wherever Claude Code lives - native Windows or WSL2. The UI always connects over `localhost`. |
+| Floating avatar overlay | Transparent, click-through overlay window with an animated state machine (idle / listening / thinking / talking / alert). Lives in the corner of your desktop without stealing focus. |
+| Voice I/O - GPT Realtime | Full-duplex WebRTC voice via OpenAI GPT Realtime (`gpt-realtime-mini` or `gpt-4o-realtime`). Ephemeral keys are minted in the Electron main process, so your real API key never reaches the renderer. |
+| Claude Code brain | Rides your existing Claude Pro/Max subscription through the TypeScript Agent SDK - no extra API spend. The voice model delegates tasks and narrates progress as it streams in. |
+| Tool-permission policy | Every mutating tool call is allowed, denied, or escalated to a visible confirmation prompt. Pure and unit-tested, separate from the SDK and the WS bus. |
+| Push-to-talk hotkey | Global shortcut (default `Ctrl+Shift+Space`) toggles the voice session from anywhere in Windows. Configurable. |
+| Explain-selection hotkey | Select text in any app, press `Ctrl+Shift+E`, and WorkerKing explains it in a toast and speaks the answer. |
+| Live captions | Real-time captions bubble above the avatar as you speak and as it replies. |
+| Wake word | Opt-in hands-free start via the community openWakeWord `computer` model (v2 also answers to "hey computer"), running over onnxruntime-web in the overlay. Models are checked in. Wake is start-only and suspended during a session, so a false fire while idle costs one listening chime. |
+| Expandable chat window | Full transcript, task list, and settings panel from the system tray. |
+| Capability discovery | Detects your Claude skills, slash commands, agents, and MCP servers and builds a live capability manifest, refreshed as you add more. |
+| Proactive notices | Reminders, watch heads-ups, and `notify` tool calls surface as Windows toasts and spoken announcements. Off by default. |
+| Screen awareness | Optional screenshot capture for context, behind the same request/reply approval round-trip as tool confirmation. Off by default. |
+| Memory | Conversation memory persisted across sessions, with a nightly consolidation job. |
+| Character cards | SillyTavern-compatible character card import for custom personas. |
+| Encrypted secrets | API keys stored via Electron `safeStorage` (Windows DPAPI). Never written to disk in plaintext. |
+| WSL + Windows hybrid | The daemon runs wherever Claude Code lives - native Windows or WSL2. The UI always connects over `localhost`. |
 
 ### Present, but needs optional packages you install yourself
 
@@ -76,10 +76,10 @@ something that would silently do nothing:
 
 | Feature | Needs | Without it |
 | --- | --- | --- |
-| **Local cascade voice** (Whisper STT → Claude → Kokoro TTS, no cloud voice API) | `@ricky0123/vad-web`, `@huggingface/transformers`, `kokoro-js` | Toggle is disabled; GPT Realtime remains the working provider. |
-| **Semantic memory recall** | `@huggingface/transformers` | Falls back to keyword recall, and says so. |
+| Local cascade voice (Whisper STT → Claude → Kokoro TTS, no cloud voice API) | `@ricky0123/vad-web`, `@huggingface/transformers`, `kokoro-js` | Toggle is disabled; GPT Realtime remains the working provider. |
+| Semantic memory recall | `@huggingface/transformers` | Falls back to keyword recall, and says so. |
 
-Install those into the workspace root or `@workerking/core` - the probe is evaluated
+Install those into the workspace root or `@workerking/core`. The probe is evaluated
 against the *daemon's* module graph, so a package installed only into `packages/app` reads
 as unavailable.
 
@@ -99,8 +99,8 @@ flowchart TD
     A --> R["Runs, result streams back<br/>and is narrated aloud"]
 ```
 
-The policy module is pure - no SDK imports, no WebSocket - so every branch above is
-covered by unit tests rather than by reasoning about a live session.
+The policy module is pure: no SDK imports, no WebSocket. Every branch above is covered
+by unit tests rather than by reasoning about a live session.
 
 ## Three processes, one WebSocket bus
 
@@ -175,7 +175,7 @@ pnpm lint           # eslint across packages
 pnpm format:check   # prettier
 ```
 
-Build the daemon before `pnpm app` - the Electron shell spawns the built output, not
+Build the daemon before `pnpm app`. The Electron shell spawns the built output, not
 ts-node:
 
 ```bash
@@ -220,42 +220,41 @@ separately via Windows DPAPI (`safeStorage`).
 | `proactiveEnabled` | `false` | Allow unprompted proactive check-ins |
 
 Note which defaults are `false`. Wake-word, screen capture, and proactive check-ins are
-the three settings that change what the assistant does when you are *not* talking to it,
-and all three are opt-in.
+the three settings that change what the assistant does when you are *not* talking to it.
 
 ## Voice providers
 
 Two backends behind one `VoiceProvider` interface. Adding a third means implementing that
 interface in `packages/voice-providers/` and nothing else.
 
-**GPT Realtime** (default) - full-duplex WebRTC via OpenAI's Realtime API. Low latency,
-natural turn-taking, barge-in supported. Needs an OpenAI key, stored encrypted via DPAPI
-and never handed to the renderer; the renderer receives a short-lived ephemeral key
-instead.
+**GPT Realtime** (default): full-duplex WebRTC via OpenAI's Realtime API. Low latency
+and natural turn-taking, with barge-in supported. Needs an OpenAI key, stored encrypted
+via DPAPI and never handed to the renderer; the renderer receives a short-lived ephemeral
+key instead.
 
-**Local cascade** - `Whisper STT → Claude text brain → Kokoro TTS`, entirely on your
+**Local cascade**: `Whisper STT → Claude text brain → Kokoro TTS`, entirely on your
 machine, no cloud voice API. Ships in the repo but needs the optional ML packages above
 before the toggle will enable.
 
 ## What it will not do
 
-- **It is Windows-only in practice.** The daemon is portable and the tests run on Linux
+- It is Windows-only in practice. The daemon is portable and the tests run on Linux
   CI, but the overlay, tray, global hotkeys, and DPAPI secret storage are all Windows APIs.
   There is no macOS or Linux desktop shell.
-- **It does not sandbox the tools it runs.** The permission policy decides *whether* a
+- It does not sandbox the tools it runs. The permission policy decides *whether* a
   `Bash` or `Write` call happens; once approved it runs with your user's privileges, in
   your files. The gate is a confirmation prompt, not a container.
-- **Voice recognition is not authentication.** Nothing distinguishes your voice from
-  anyone else's within earshot. That is exactly why mutating tools ask before acting - but
-  if you leave the session open in a shared room, treat it as an open terminal.
-- **Cloud voice means cloud audio.** With the GPT Realtime provider, your speech goes to
+- Voice recognition is not authentication. Nothing distinguishes your voice from
+  anyone else's within earshot. That is exactly why mutating tools ask before acting. If
+  you leave the session open in a shared room, treat it as an open terminal.
+- Cloud voice means cloud audio. With the GPT Realtime provider, your speech goes to
   OpenAI under your key. Only the local cascade avoids that, and it needs the optional
   packages installed.
-- **Wake word does not survive packaging yet.** The detector loads its ONNX models over
+- Wake word does not survive packaging yet. The detector loads its ONNX models over
   `fetch`, which is unavailable on the `file://` page a packaged build serves. It falls
   back to a detector that never fires and logs why, so in a packaged build the wake word
   is a no-op and push-to-talk is the way in. It works in dev.
-- **It is a personal project, not a product.** No installer, no auto-update, no telemetry,
+- It is a personal project, not a product. No installer, no auto-update, no telemetry,
   no support commitment. Expect to build it yourself.
 
 ## Technology
@@ -278,7 +277,7 @@ before the toggle will enable.
 
 Pull requests welcome. Three rules that keep the architecture honest:
 
-1. Keep `core` free of Electron imports - it is what lets the daemon run in WSL.
+1. Keep `core` free of Electron imports: it is what lets the daemon run in WSL.
 2. Keep `shared` the single source of protocol truth. Change types there first.
 3. Run `pnpm typecheck && pnpm test:headless` before opening a PR.
 

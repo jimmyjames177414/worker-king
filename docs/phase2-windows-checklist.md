@@ -1,4 +1,4 @@
-# Phase 2 — Windows verification checklist
+# Phase 2: Windows verification checklist
 
 The voice slices can't be exercised in the headless dev container (no mic, audio,
 or WebRTC), so their **logic** is unit-tested and the **live behavior** is verified
@@ -8,12 +8,12 @@ here on Windows. Screen awareness (Track S) is already verified end-to-end in-co
 
 1. On Windows: `pnpm install && pnpm build`.
 2. Put your OpenAI API key in the OS keychain via the app (Settings, once the
-   settings UI lands in Phase 4) — or temporarily via `safeStorage` under the
+   settings UI lands in Phase 4), or temporarily via `safeStorage` under the
    `openai` secret. Voice needs it to mint ephemeral keys.
 3. Ensure Claude Code is logged in (`claude` → `/login`) for the chat brain.
 4. Launch: `pnpm --filter @workerking/app dev`.
 
-## 2.0 — Voice foundation
+## 2.0 Voice foundation
 
 - [ ] Press the global hotkey (default `Ctrl+Shift+Space`). The avatar goes to
       **listening**; speak; you hear a spoken reply and the avatar shows **talking**.
@@ -21,18 +21,18 @@ here on Windows. Screen awareness (Track S) is already verified end-to-end in-co
 - [ ] The real OpenAI key never appears in the renderer (only `ek_...` ephemeral
       secrets cross to the overlay).
 
-## 2.1 — Live captions
+## 2.1 Live captions
 
 - [ ] While talking, a caption bubble appears above the avatar with what you said
       (blue) and what it replied (dark), then fades.
 
-## 2.2 — Audio-reactive avatar + barge-in
+## 2.2 Audio-reactive avatar + barge-in
 
 - [ ] The avatar **pulses/scales with the voice** while it speaks (mouth effect).
 - [ ] Talking over it **cuts it off** mid-sentence (barge-in) and it starts
       listening again.
 
-## 2.3 — Wake word (opt-in)
+## 2.3 Wake word (opt-in)
 
 - [ ] With `wakeWordEnabled` off (default), nothing listens until you press the hotkey.
 - [ ] Turn `wakeWordEnabled` on: the mic opens (browser mic permission granted once).
@@ -41,14 +41,14 @@ here on Windows. Screen awareness (Track S) is already verified end-to-end in-co
       `packages/app/src/renderer/overlay/WakeWord.ts` (replace `NullWakeWordDetector`),
       then verify that saying "Hey WorkerKing" starts a session.
 
-## Track S — Screen awareness (already verified in-container; confirm on Windows)
+## Track S: Screen awareness (already verified in-container; confirm on Windows)
 
-- [ ] With `screenAwareness` on, ask (chat or voice) "what's on my screen?" — Claude
+- [ ] With `screenAwareness` on, ask (chat or voice) "what's on my screen?": Claude
       calls `capture_screen`, and the real screenshot/window title comes back from
       Electron main (`desktopCapturer`).
 - [ ] With `screenAwareness` off, Claude reports the feature is disabled.
 
-## Phase 4 — settings, cards, capability discovery
+## Phase 4: settings, cards, capability discovery
 
 ### Settings window (⚙ in the chat header)
 
@@ -69,7 +69,7 @@ here on Windows. Screen awareness (Track S) is already verified end-to-end in-co
 - [ ] Add a new `SKILL.md` under `~/.claude/skills/...` → within a moment the daemon
       re-broadcasts the manifest and the voice model can route to it (no restart).
 
-## Phase 7 — proactive & productivity (daemon side verified in-container; confirm on Windows)
+## Phase 7: proactive & productivity (daemon side verified in-container; confirm on Windows)
 
 Reminders, the notify tool, and proactive watches are verified end-to-end against real Claude
 (Claude set a 1s reminder → it fired → proactive.notify; a watch produced a heads-up / stayed
@@ -83,7 +83,7 @@ quiet on NONE). On Windows, confirm the surfaced experience:
 - [ ] Select text anywhere, press the "Explain selection" hotkey (default Ctrl+Shift+E) → WorkerKing
       explains/acts on it (toast + spoken).
 
-## Phase 5 — WSL bridge + free/local voice (orchestration verified; confirm on Windows)
+## Phase 5: WSL bridge + free/local voice (orchestration verified; confirm on Windows)
 
 ### WSL bridge
 
@@ -92,7 +92,7 @@ quiet on NONE). On Windows, confirm the surfaced experience:
 - [ ] Sleep the machine and resume → the overlay/chat reconnect automatically (powerMonitor
       → `wk:reconnect`). Tip: add `[wsl2] networkingMode=mirrored` to `.wslconfig` for robustness.
 
-### Free/local voice (offline, ~$0/min — the cascade orchestration is verified in-container)
+### Free/local voice (offline, ~$0/min, cascade orchestration verified in-container)
 
 The provider (LocalCascadeProvider) + Claude-as-voice-brain loop is verified here with fake engines
 (transcript "two plus two" → Claude → TTS "4"). The real audio engines are an opt-in install:
@@ -101,7 +101,7 @@ The provider (LocalCascadeProvider) + Claude-as-voice-brain loop is verified her
 - [ ] Set voice provider to "local-cascade" in Settings → talk fully offline: Silero VAD + Whisper
       STT + Kokoro TTS, with Claude doing the thinking (and still delegating heavy tasks).
 
-## Phase 6 — memory & learning (verified in-container; confirm on Windows)
+## Phase 6: memory & learning (verified in-container; confirm on Windows)
 
 Both memory flows are verified end-to-end against real Claude in the container
 (remember→recall across sessions; nightly consolidate distilled "switched to Cursor").
@@ -113,7 +113,7 @@ On Windows, confirm:
 - [ ] Over real use, watch for self-authored skills appearing under `~/.claude/skills/`
       (the persona nudges Claude to save repeated multi-step tasks).
 
-## Phase 3 — voice delegation (daemon side verified in-container; confirm spoken)
+## Phase 3: voice delegation (daemon side verified in-container; confirm spoken)
 
 The full delegate → progress → done path is verified end-to-end against real Claude in
 the container (delegate_to_worker → task_id → task.progress → task.done "51"). On Windows,
