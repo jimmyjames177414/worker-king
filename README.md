@@ -1,3 +1,7 @@
+<div align="center">
+<img src="https://raw.githubusercontent.com/jimmyjames177414/worker-king/main/docs/banner.jpg" alt="jimmyjames177414" width="100%">
+</div>
+
 # WorkerKing
 
 > **A Jarvis-style, always-on AI companion that floats on your Windows desktop, listens to your voice, and delegates real work to Claude Code - all without leaving your workflow.**
