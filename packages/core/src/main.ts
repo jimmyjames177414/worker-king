@@ -524,7 +524,15 @@ async function resolveBrain(
     // Plain ASCII, not an em dash: a Windows console/terminal not set to the
     // UTF-8 codepage (the common default) renders "—" as garbled "ΓÇö" mojibake,
     // corrupting exactly the log line meant to make daemon boot diagnosable.
-    log.info('Claude Code ready - using ClaudeBackend', { cwd, probeMs });
+    if (health.needsLogin) {
+      // Still the real brain: it works as soon as the user has logged in, and
+      // says the same in the chat until then.
+      log.warn('Claude Code found, but nobody is logged in - tasks will fail', {
+        hint: 'Run `claude login`.',
+      });
+    } else {
+      log.info('Claude Code ready - using ClaudeBackend', { cwd, probeMs });
+    }
     deferred.set(createClaudeBackend(claudeOpts));
     startCapabilities();
   } else {
