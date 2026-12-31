@@ -92,9 +92,12 @@ export function mustReachGate(call: {
   return !isHarmlessTool(call.tool, call.input);
 }
 
-/** Asks a UI client to approve a destructive tool call (fail-closed on no answer). */
+/**
+ * Asks a UI client to approve a destructive tool call. Only `true` approves;
+ * `undefined` means that nobody answered, or nobody was there to be asked.
+ */
 export interface ToolConfirmer {
-  confirm(req: { tool: string; summary: string }): Promise<boolean>;
+  confirm(req: { tool: string; summary: string }): Promise<boolean | undefined>;
 }
 
 /** The subset of the SDK's PermissionResult we ever return. */
@@ -174,8 +177,13 @@ export function createToolPolicy(opts: ToolPolicyOptions) {
       tool: toolName,
       summary: summarize(toolName, input),
     });
-    return approved
-      ? { behavior: 'allow' }
-      : { behavior: 'deny', message: `The user declined the "${toolName}" action.` };
+    if (approved === true) return { behavior: 'allow' };
+    return {
+      behavior: 'deny',
+      message:
+        approved === undefined
+          ? `Nobody answered the question on the screen, so "${toolName}" did not run.`
+          : `The user declined the "${toolName}" action.`,
+    };
   };
 }

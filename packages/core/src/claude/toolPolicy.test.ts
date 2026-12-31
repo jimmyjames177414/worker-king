@@ -94,6 +94,20 @@ describe('createToolPolicy', () => {
     expect((await decide('mcp__workerking__get_standup_state', {})).behavior).toBe('allow');
   });
 
+  it('tells Claude whether the user said no or nobody answered', async () => {
+    const nobody: ToolConfirmer = { confirm: async () => undefined };
+    const ask = (confirmer: ToolConfirmer) =>
+      createToolPolicy({ mode: () => 'gated', confirmer })('Bash', { command: 'rm *' });
+    expect(await ask(nobody)).toEqual({
+      behavior: 'deny',
+      message: expect.stringMatching(/^Nobody answered/),
+    });
+    expect(await ask(no)).toEqual({
+      behavior: 'deny',
+      message: expect.stringMatching(/^The user declined/),
+    });
+  });
+
   it('never gates harmless tools', async () => {
     const decide = createToolPolicy({ mode: () => 'gated', confirmer: no });
     expect(await decide('Read', { file_path: 'a' })).toEqual({ behavior: 'allow' });

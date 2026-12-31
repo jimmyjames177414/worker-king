@@ -474,6 +474,35 @@ a:hover {
   filter: brightness(1.08);
 }
 
+.ask {
+  margin: auto;
+  max-width: min(560px, calc(100vw - 48px));
+  padding: 18px;
+  border: 1px solid var(--wk-border-strong);
+  border-radius: 10px;
+  background: var(--wk-surface);
+  color: var(--wk-text);
+  box-shadow: 0 12px 40px var(--wk-shadow-pop);
+}
+
+.ask::backdrop {
+  background: var(--wk-shadow);
+}
+
+.ask__text {
+  max-height: 60vh;
+  overflow: auto;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.ask__buttons {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: 16px;
+}
+
 .btn--danger {
   border: none;
   background: var(--wk-danger);

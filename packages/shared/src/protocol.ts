@@ -123,6 +123,8 @@ const toolConfirmRequestPayload = z.object({
   tool: z.string(),
   /** Human-readable one-liner describing what it wants to do. */
   summary: z.string(),
+  /** How long the daemon waits for the answer; then the question should go away. */
+  timeoutMs: z.number(),
 });
 const toolConfirmResponsePayload = z.object({
   approved: z.boolean(),

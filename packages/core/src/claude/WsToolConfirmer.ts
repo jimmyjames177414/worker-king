@@ -19,19 +19,20 @@ export class WsToolConfirmer implements ToolConfirmer {
     private readonly timeoutMs = 120_000,
   ) {}
 
-  async confirm(req: { tool: string; summary: string }): Promise<boolean> {
+  async confirm(req: { tool: string; summary: string }): Promise<boolean | undefined> {
     const client = this.server.findClient((c) => c.role === 'chat');
-    if (!client) return false; // nobody to approve → deny
+    if (!client) return undefined; // nobody to approve → deny
 
     const request = makeEnvelope(daemonEnvelopeContext, 'tool.confirm_request', {
       tool: req.tool,
       summary: req.summary,
+      timeoutMs: this.timeoutMs,
     });
 
-    return new Promise<boolean>((resolve) => {
+    return new Promise<boolean | undefined>((resolve) => {
       const timer = setTimeout(() => {
         dispose();
-        resolve(false);
+        resolve(undefined);
       }, this.timeoutMs);
 
       const dispose = this.server.onceReply(request.id, (reply: WsEnvelope) => {

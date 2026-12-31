@@ -1,3 +1,4 @@
+import { askOnScreen } from './askOnScreen.js';
 import './tokens.css';
 import './app.css';
 
@@ -226,16 +227,18 @@ async function main(): Promise<void> {
   });
 
   // N1: destructive-tool confirmation. The daemon asks before running a gated
-  // tool (Bash/Write/Edit); we surface a blocking prompt and reply. Fail-closed:
-  // anything other than an explicit OK denies.
-  client.on('tool.confirm_request', (env) => {
-    const { tool, summary } = env.payload;
+  // tool (Bash/Write/Edit); we surface a prompt and reply. Fail-closed: anything
+  // other than an explicit OK denies, and so does no answer in time.
+  client.on('tool.confirm_request', async (env) => {
+    const { tool, summary, timeoutMs } = env.payload;
     // Voice-first usage: this window may never have been opened. Surface it
-    // first — a confirm dialog in a hidden window silently times out to deny.
+    // first — a question in a hidden window silently times out to deny.
     bridge.showWindow?.();
-    const approved = window.confirm(
+    const approved = await askOnScreen(
       `WorkerKing wants to ${summary}\n\n[${tool}] Allow this action?`,
+      timeoutMs,
     );
+    if (approved === undefined) return; // the daemon has stopped waiting
     client.send('tool.confirm_response', { approved }, { replyTo: env.id });
   });
 

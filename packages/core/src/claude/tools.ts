@@ -38,7 +38,7 @@ export interface WorkerKingToolDeps {
    * same fail-closed UI confirmation as the tool gate. Only consulted when
    * `screenCaptureConsent` config is on.
    */
-  confirmCapture?: (req: { target: 'window' | 'screen' }) => Promise<boolean>;
+  confirmCapture?: (req: { target: 'window' | 'screen' }) => Promise<boolean | undefined>;
   /** Optional memory store; enables the `remember` tool when present. */
   memory?: MemoryStore;
   /** Optional retrieval index for recall/list_memories; defaults to keyword over `memory`. */
@@ -145,6 +145,11 @@ export function buildScreenTools(deps: WorkerKingToolDeps) {
         const approved = deps.confirmCapture
           ? await deps.confirmCapture({ target: args.target })
           : false;
+        if (approved === undefined) {
+          return errorResult(
+            'Nobody answered the question about the screenshot, so none was taken.',
+          );
+        }
         if (!approved) {
           return errorResult('The user declined the screenshot (screen-capture consent is on).');
         }
