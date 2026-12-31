@@ -4,7 +4,7 @@
 
 # WorkerKing
 
-> **A Jarvis-style, always-on AI companion that floats on your Windows desktop, listens to your voice, and delegates real work to Claude Code - all without leaving your workflow.**
+> **A helper on your Windows desktop that you talk to. It hands the work to Claude Code, and asks you before it changes a file or runs a command that does more than look.**
 
 <a href="https://github.com/jimmyjames177414/worker-king/actions/workflows/ci.yml"><img src="https://github.com/jimmyjames177414/worker-king/actions/workflows/ci.yml/badge.svg" alt="CI status"></a>
 <img src="https://img.shields.io/badge/License-MIT-blue.svg" alt="MIT license">

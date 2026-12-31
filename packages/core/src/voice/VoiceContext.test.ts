@@ -3,7 +3,7 @@ import { computeVoiceContext, VOICE_BASE_PROMPT, MAX_VOICE_PROMPT_CHARS } from '
 
 const INPUT = {
   capabilitySummary: 'CAP: deploy, review',
-  persona: 'PERSONA: you are Jarvis',
+  persona: 'PERSONA: you are Robin',
   orientation: 'ORIENT: assisting Sam; projects: a, b',
   sprint: 'SPRINT: 2 days left',
   memory: 'MEMORY: prefers dark mode',

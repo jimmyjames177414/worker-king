@@ -1,6 +1,6 @@
 # WorkerKing — Codex guide
 
-WorkerKing is a Windows-native, Jarvis-style desktop assistant: a small animated companion that
+WorkerKing is a desktop assistant for Windows that you talk to: a small animated companion that
 floats on the desktop plus an expandable chat window. It talks with a swappable voice, thinks with
 Codex (via the TypeScript Agent SDK, riding a Codex Pro/Max subscription), and discovers your
 skills/commands/agents/MCP servers to route work to them.

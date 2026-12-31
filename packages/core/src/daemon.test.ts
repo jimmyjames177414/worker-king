@@ -167,12 +167,12 @@ describe('core daemon (Phase 0)', () => {
 
   it('sets and broadcasts config changes', async () => {
     const c = await MockClient.connect(daemon.port, daemon.token, 'chat');
-    c.send('config.set', { key: 'assistantName', value: 'Jarvis' });
+    c.send('config.set', { key: 'assistantName', value: 'Robin' });
     const changed = await c.next();
     expect(changed.kind).toBe('config.changed');
     if (changed.kind === 'config.changed') {
       expect(changed.payload.key).toBe('assistantName');
-      expect(changed.payload.value).toBe('Jarvis');
+      expect(changed.payload.value).toBe('Robin');
     }
     c.close();
   });

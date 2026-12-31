@@ -4,7 +4,7 @@
  * Architecture is complete and wired; the detector is pluggable. The default
  * NullWakeWordDetector never fires (safe: the feature is a no-op until a real
  * model is installed). Dropping in an openWakeWord-backed detector
- * (onnxruntime-web + the melspectrogram + "hey jarvis"/custom model) is the one
+ * (onnxruntime-web + the melspectrogram + "computer"/custom model) is the one
  * remaining step, and it needs a Windows machine + mic to verify — hence it isn't
  * wired to untested inference here.
  *

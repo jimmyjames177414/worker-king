@@ -162,7 +162,7 @@ describe('ClaudeBackend.respond', () => {
   it('applies the persona as a preset+append system prompt', async () => {
     let captured: { options?: { systemPrompt?: unknown } } | undefined;
     const backend = new ClaudeBackend({
-      personaAppend: 'You are Jarvis.',
+      personaAppend: 'You are Robin.',
       queryFn: fakeQuery([successResult('s', 'ok')], (p) => {
         captured = p as typeof captured;
       }),
@@ -171,7 +171,7 @@ describe('ClaudeBackend.respond', () => {
     expect(captured?.options?.systemPrompt).toEqual({
       type: 'preset',
       preset: 'claude_code',
-      append: 'You are Jarvis.',
+      append: 'You are Robin.',
     });
   });
 
