@@ -223,9 +223,29 @@ separately via Windows DPAPI (`safeStorage`).
 | `memoryEnabled`    | `true`                | Persist conversation memory across sessions          |
 | `remindersEnabled` | `true`                | Allow the assistant to set and fire reminders        |
 | `proactiveEnabled` | `false`               | Allow unprompted proactive check-ins                 |
+| `repoRoots`        | _(empty)_             | Folders whose subfolders are your projects           |
+| `envNotes`         | _(empty)_             | What it should know about your PC, in your own words |
+| `sprintUrl`        | _(empty)_             | Address of a sprint dashboard of your own            |
 
 Note which defaults are `false`. Wake-word, screen capture, and proactive check-ins are
 the three settings that change what the assistant does when you are _not_ talking to it.
+
+### Tell it about your PC
+
+It knows nothing about your folders and your own programs until you say so, in Settings
+under Workspace and Integrations. An example:
+
+| Setting           | For example                                                                                                                     |
+| ----------------- | ------------------------------------------------------------------------------------------------------------------------------- |
+| Repo roots        | `C:\code` and, for WSL, `\\wsl.localhost\Ubuntu\home\me\code`, one folder per line. Then "work on my-project" finds the folder. |
+| Environment notes | `The shop runs with "pnpm dev" in C:\code\shop. Start servers in the background.`                                               |
+| Sprint dashboard  | `http://127.0.0.1:8080`                                                                                                         |
+
+The sprint dashboard is a small web server of your own; WorkerKing does not come with one,
+and looks for none while the field is empty. It has to answer `GET /api/state` (JSON with
+`sprint`, `focus`, `prs` and `staleness`), `GET /api/diff`, `POST /api/refresh`, and
+`GET /events` (server-sent events named `diff`). With it, "morning" gives you a standup
+briefing, and new work items are announced.
 
 ## Voice providers
 

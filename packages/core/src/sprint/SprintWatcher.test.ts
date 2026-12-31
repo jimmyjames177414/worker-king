@@ -28,13 +28,32 @@ function makeFetch(body: ReadableStream<Uint8Array> | null, status = 200) {
   } as unknown as Response);
 }
 
+const baseUrl = () => 'http://127.0.0.1:8080';
+
 describe('SprintWatcher', () => {
+  it('connects to nothing until the user has entered a dashboard', async () => {
+    const spy = vi.spyOn(globalThis, 'fetch').mockRejectedValue(new Error('ECONNREFUSED'));
+    let url: string | undefined = undefined;
+    const watcher = new SprintWatcher(
+      () => {},
+      () => url,
+    );
+    watcher.start();
+    await new Promise((r) => setTimeout(r, 20));
+    expect(spy).not.toHaveBeenCalled();
+    url = 'http://127.0.0.1:8080';
+    watcher.start();
+    await new Promise((r) => setTimeout(r, 20));
+    watcher.stop();
+    expect(spy.mock.calls.map((c) => c[0])).toEqual(['http://127.0.0.1:8080/events']);
+  });
+
   it('calls notify with info on new tasks assigned', async () => {
     const notices: ProactiveNotice[] = [];
     const stream = sseStream([sseEvent('diff', { new: [{ id: 1, title: 'Task A' }] })]);
     makeFetch(stream);
 
-    const watcher = new SprintWatcher((n) => notices.push(n));
+    const watcher = new SprintWatcher((n) => notices.push(n), baseUrl);
     watcher.start();
     await new Promise((r) => setTimeout(r, 20));
     watcher.stop();
@@ -51,7 +70,7 @@ describe('SprintWatcher', () => {
     const stream = sseStream([sseEvent('diff', { guardTripped: true })]);
     makeFetch(stream);
 
-    const watcher = new SprintWatcher((n) => notices.push(n));
+    const watcher = new SprintWatcher((n) => notices.push(n), baseUrl);
     watcher.start();
     await new Promise((r) => setTimeout(r, 20));
     watcher.stop();
@@ -66,7 +85,7 @@ describe('SprintWatcher', () => {
     const stream = sseStream([sseEvent('diff', { closed: [] }), sseEvent('diff', {})]);
     makeFetch(stream);
 
-    const watcher = new SprintWatcher((n) => notices.push(n));
+    const watcher = new SprintWatcher((n) => notices.push(n), baseUrl);
     watcher.start();
     await new Promise((r) => setTimeout(r, 20));
     watcher.stop();
@@ -79,7 +98,7 @@ describe('SprintWatcher', () => {
     const stream = sseStream([sseEvent('state', { foo: 'bar' }), sseEvent('refresh', {})]);
     makeFetch(stream);
 
-    const watcher = new SprintWatcher((n) => notices.push(n));
+    const watcher = new SprintWatcher((n) => notices.push(n), baseUrl);
     watcher.start();
     await new Promise((r) => setTimeout(r, 20));
     watcher.stop();
@@ -100,7 +119,7 @@ describe('SprintWatcher', () => {
     ]);
     makeFetch(stream);
 
-    const watcher = new SprintWatcher((n) => notices.push(n));
+    const watcher = new SprintWatcher((n) => notices.push(n), baseUrl);
     watcher.start();
     await new Promise((r) => setTimeout(r, 20));
     watcher.stop();
@@ -112,7 +131,7 @@ describe('SprintWatcher', () => {
 
   it('does not reconnect after stop()', async () => {
     const spy = vi.spyOn(globalThis, 'fetch').mockRejectedValue(new Error('ECONNREFUSED'));
-    const watcher = new SprintWatcher(() => {});
+    const watcher = new SprintWatcher(() => {}, baseUrl);
     watcher.start();
     await new Promise((r) => setTimeout(r, 10));
     watcher.stop();
@@ -133,7 +152,7 @@ describe('SprintWatcher', () => {
     ]);
     makeFetch(stream);
 
-    const watcher = new SprintWatcher((n) => notices.push(n));
+    const watcher = new SprintWatcher((n) => notices.push(n), baseUrl);
     watcher.start();
     await new Promise((r) => setTimeout(r, 20));
     watcher.stop();

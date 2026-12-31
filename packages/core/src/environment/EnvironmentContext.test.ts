@@ -23,8 +23,8 @@ function fakeFs(tree: Record<string, string[]>): EnvFs {
 }
 
 const ROOTS = {
-  'C:\\_repos': ['worker-king', 'amethyst', 'workbench'],
-  '\\\\wsl\\repos': ['Amethyst', 'notes'],
+  'C:\\code': ['worker-king', 'atlas', 'workbench'],
+  '\\\\wsl\\repos': ['Atlas', 'notes'],
 };
 
 function build(tree: Record<string, string[]> = ROOTS, extra?: { envNotes?: string }) {
@@ -42,13 +42,13 @@ describe('EnvironmentContext.environmentBlock', () => {
     await env.refresh();
     const block = env.environmentBlock();
     expect(block).toContain('OS: win32 (claudeHost: auto)');
-    expect(block).toContain('C:\\_repos: worker-king, amethyst, workbench');
-    expect(block).toContain('Amethyst, notes');
+    expect(block).toContain('C:\\code: worker-king, atlas, workbench');
+    expect(block).toContain('Atlas, notes');
     expect(block).toContain('resolve it against these roots');
   });
 
   it('marks an unreachable root instead of throwing', async () => {
-    const { env } = build({ 'C:\\_repos': ROOTS['C:\\_repos'], 'X:\\gone': undefined as never });
+    const { env } = build({ 'C:\\code': ROOTS['C:\\code'], 'X:\\gone': undefined as never });
     await env.refresh();
     const block = env.environmentBlock();
     expect(block).toContain('X:\\gone (unreachable right now)');
@@ -76,15 +76,15 @@ describe('EnvironmentContext.environmentBlock', () => {
     const o = env.voiceOrientation();
     expect(o).toContain('worker-king');
     expect(o).toContain('notes');
-    // "amethyst" is in C:\_repos and "Amethyst" in the WSL root → shown once.
-    expect(o.match(/amethyst/gi)?.length).toBe(1);
+    // "atlas" is in C:\code and "Atlas" in the WSL root → shown once.
+    expect(o.match(/atlas/gi)?.length).toBe(1);
   });
 });
 
 describe('EnvironmentContext.resolveRepoPath', () => {
   it('passes through an absolute existing path and rejects a missing one', async () => {
     const { env } = build();
-    const dir = join('C:\\_repos', 'worker-king');
+    const dir = join('C:\\code', 'worker-king');
     expect(await env.resolveRepoPath(dir)).toEqual({ ok: true, path: dir });
     const missing = await env.resolveRepoPath('C:\\nope\\nothing');
     expect(missing.ok).toBe(false);
@@ -94,7 +94,7 @@ describe('EnvironmentContext.resolveRepoPath', () => {
     const { env } = build();
     expect(await env.resolveRepoPath('WORKER-KING')).toEqual({
       ok: true,
-      path: join('C:\\_repos', 'worker-king'),
+      path: join('C:\\code', 'worker-king'),
     });
     expect(await env.resolveRepoPath('notes')).toEqual({
       ok: true,
@@ -104,23 +104,23 @@ describe('EnvironmentContext.resolveRepoPath', () => {
 
   it('prefers exact matches and reports ambiguity with candidates', async () => {
     const { env } = build();
-    // "amethyst" exists exactly in C:\_repos and as "Amethyst" in the WSL root —
+    // "atlas" exists exactly in C:\code and as "Atlas" in the WSL root —
     // both are exact case-insensitive matches → ambiguous, candidates listed.
-    const r = await env.resolveRepoPath('amethyst');
+    const r = await env.resolveRepoPath('atlas');
     expect(r.ok).toBe(false);
     if (!r.ok) {
       expect(r.error).toContain('ambiguous');
-      expect(r.error).toContain('amethyst');
+      expect(r.error).toContain('atlas');
     }
     // Unique prefix resolves.
     expect(await env.resolveRepoPath('workb')).toEqual({
       ok: true,
-      path: join('C:\\_repos', 'workbench'),
+      path: join('C:\\code', 'workbench'),
     });
     // "worker" prefix is unique too (worker-king).
     expect(await env.resolveRepoPath('worker')).toEqual({
       ok: true,
-      path: join('C:\\_repos', 'worker-king'),
+      path: join('C:\\code', 'worker-king'),
     });
   });
 

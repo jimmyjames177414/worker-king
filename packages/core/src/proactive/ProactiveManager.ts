@@ -30,9 +30,12 @@ export interface ProactiveManagerDeps {
 
 const NONE = 'NONE';
 
-/** The full watch set = built-in watches + the user's stored ones. */
-export function composeWatches(store?: { list(): Watch[] }): Watch[] {
-  return [...defaultWatches(), ...(store?.list() ?? [])];
+/**
+ * The full watch set = built-in watches + the user's stored ones. The built-in one
+ * reads the sprint dashboard, so without one it would only spend quota.
+ */
+export function composeWatches(store?: { list(): Watch[] }, hasDashboard = false): Watch[] {
+  return [...(hasDashboard ? defaultWatches() : []), ...(store?.list() ?? [])];
 }
 
 /**
@@ -53,10 +56,8 @@ export function defaultWatches(): Watch[] {
     {
       id: 'sprint-heads-up',
       builtin: true,
-      // Once an hour, 9am-5pm on weekdays: 9 checks a day, not 288.
+      // Once an hour, 9am-5pm local time on weekdays: 9 checks a day, not 288.
       cron: '0 9-17 * * 1-5',
-      // Pinned so a working-hours schedule survives travel or a TZ change.
-      timezone: 'America/Chicago',
       prompt:
         'You are a proactive assistant checking on the user’s sprint. Call the ' +
         'mcp__workerking__get_standup_state tool and look at ONLY these three things:\n' +

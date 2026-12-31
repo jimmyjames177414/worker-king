@@ -17,7 +17,7 @@ describe('isMorningTrigger', () => {
 
   it('leaves a real request that merely opens with a greeting alone', () => {
     expect(isMorningTrigger('morning, can you fix the build')).toBe(false);
-    expect(isMorningTrigger('good morning what did I miss in the amethyst repo')).toBe(false);
+    expect(isMorningTrigger('good morning what did I miss in the notes repo')).toBe(false);
     expect(isMorningTrigger('add a standup section to the readme')).toBe(false);
     expect(isMorningTrigger('my tasks are failing in CI')).toBe(false);
   });

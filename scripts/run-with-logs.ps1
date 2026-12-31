@@ -5,7 +5,7 @@
   can read it, backgrounded, tracking the PID for a clean stop.
 
 .DESCRIPTION
-  Mirrors Amethyst's runbook/tail-logs pattern, adapted to this pnpm/Node/Electron
+  For this pnpm/Node/Electron
   monorepo. Merged stdout+stderr is captured to tail-logs/<target>.log; the daemon
   additionally tees its own output to tail-logs/app-logs/daemon.log via the
   WORKERKING_LOG_FILE env var set below (so F5 debug sessions are visible too).

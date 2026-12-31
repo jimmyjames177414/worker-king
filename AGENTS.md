@@ -66,7 +66,7 @@ Run a single package with a filter, e.g. `pnpm --filter @workerking/core run bui
 
 WorkerKing logs only to the console — nothing hits a file by default, so Codex can't see a running
 session. The log-runner scripts fix that: launch a target with its output captured to a file, then
-snapshot it. (Mirrors Amethyst's `runbook` + `tail-logs`, adapted to this pnpm/Node/Electron repo.)
+snapshot it.
 
 - Start (backgrounded): `scripts/run-with-logs.ps1 -Target daemon|app` (extra args via `-ExtraArgs '...'`)
 - Snapshot logs: `scripts/tail-logs.ps1 [-Target all|daemon|app] [-Lines N] [-Errors]`

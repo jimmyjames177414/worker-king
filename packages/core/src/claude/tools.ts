@@ -6,6 +6,7 @@ import type { ScreenContextProvider } from '../screen/ScreenContextProvider.js';
 import type { MemoryStore, MemoryScope } from '../memory/MemoryStore.js';
 import { KeywordMemoryIndex, type MemoryIndex } from '../memory/MemoryIndex.js';
 import type { MemoryEntry } from '../memory/MemoryStore.js';
+import { sprintUrl } from '../sprint/sprintUrl.js';
 
 /**
  * WorkerKing's in-process SDK tools, exposed to Claude via createSdkMcpServer.
@@ -94,6 +95,10 @@ function memoryOn(deps: WorkerKingToolDeps): boolean {
 function resolveMemoryIndex(deps: WorkerKingToolDeps): MemoryIndex {
   return deps.memoryIndex ?? new KeywordMemoryIndex(deps.memory!);
 }
+
+const NO_DASHBOARD =
+  'No sprint dashboard is set up. The user can enter the address of theirs in WorkerKing ' +
+  'settings (sprintUrl).';
 
 function screenDisabledResult() {
   return errorResult(
@@ -329,19 +334,24 @@ export function buildReminderTool(deps: WorkerKingToolDeps) {
 
 /**
  * The `get_standup_state` tool: fetch the current sprint/standup state from the
- * Sprint dashboard (http://127.0.0.1:5757). Fails gracefully when Sprint isn't
- * running so Claude can tell the user rather than hanging.
+ * user's sprint dashboard (config `sprintUrl`). Fails gracefully when none is set
+ * or it isn't running, so Claude can tell the user rather than hanging.
  */
-export function buildSprintStateTool(): SdkMcpToolDefinition<Record<string, never>> {
+export function buildSprintStateTool(
+  config: Pick<ConfigStore, 'get'>,
+): SdkMcpToolDefinition<Record<string, never>> {
   return tool(
     'get_standup_state',
-    'Get the current sprint and standup state from the Sprint dashboard (Azure DevOps work items, ' +
-      'daily standup info, recent diffs). Returns JSON data if Sprint is running locally, or an ' +
-      'error if not. Use when the user asks about their sprint, work items, or standup.',
+    "Get the current sprint and standup state from the user's sprint dashboard (work items, " +
+      'daily standup info, recent diffs). Returns JSON data if the dashboard is set up and ' +
+      'running, or an error if not. Use when the user asks about their sprint, work items, or ' +
+      'standup.',
     {},
     async () => {
+      const url = sprintUrl(config);
+      if (!url) return errorResult(NO_DASHBOARD);
       try {
-        const res = await fetch('http://127.0.0.1:5757/api/state', {
+        const res = await fetch(`${url}/api/state`, {
           signal: AbortSignal.timeout(3000),
         });
         if (!res.ok) return errorResult(`Sprint API returned ${res.status}.`);
@@ -349,10 +359,8 @@ export function buildSprintStateTool(): SdkMcpToolDefinition<Record<string, neve
         return textResult(untrusted('sprint-standup-state', json));
       } catch {
         return errorResult(
-          'Sprint dashboard is not running (http://127.0.0.1:5757 unreachable). ' +
-            'It lives in WSL; start it with `./runbook/debug.sh standup` from ~/repos/sprint ' +
-            '(from Windows: `wsl.exe -d Ubuntu-22.04 -- bash -lc "cd ~/repos/sprint && ' +
-            './runbook/debug.sh standup"`). That start is idempotent and backgrounds itself.',
+          `Sprint dashboard is not running (${url} unreachable). If the environment notes say ` +
+            'how to start it, you can offer to.',
         );
       }
     },
@@ -360,12 +368,14 @@ export function buildSprintStateTool(): SdkMcpToolDefinition<Record<string, neve
 }
 
 /**
- * The `get_standup_diff` tool: what changed in the last ADO fetch (new / closed /
+ * The `get_standup_diff` tool: what changed in the last fetch (new / closed /
  * reassigned / changed / unknownGone). Step 2 of the standup protocol narrates
  * from this; without it Claude would need filesystem access to the Sprint repo's
  * `state/diff.json`, which is a WSL path the daemon may not even share.
  */
-export function buildSprintDiffTool(): SdkMcpToolDefinition<Record<string, never>> {
+export function buildSprintDiffTool(
+  config: Pick<ConfigStore, 'get'>,
+): SdkMcpToolDefinition<Record<string, never>> {
   return tool(
     'get_standup_diff',
     'Get what changed in the most recent sprint fetch: new, closed, reassigned, changed and ' +
@@ -373,15 +383,17 @@ export function buildSprintDiffTool(): SdkMcpToolDefinition<Record<string, never
       'get_standup_state when giving the morning standup briefing.',
     {},
     async () => {
+      const url = sprintUrl(config);
+      if (!url) return errorResult(NO_DASHBOARD);
       try {
-        const res = await fetch('http://127.0.0.1:5757/api/diff', {
+        const res = await fetch(`${url}/api/diff`, {
           signal: AbortSignal.timeout(3000),
         });
         if (res.status === 404) return errorResult('No diff yet — the fetcher has not run today.');
         if (!res.ok) return errorResult(`Sprint API returned ${res.status}.`);
         return textResult(untrusted('sprint-standup-diff', await res.text()));
       } catch {
-        return errorResult('Sprint dashboard is not running (http://127.0.0.1:5757 unreachable).');
+        return errorResult(`Sprint dashboard is not running (${url} unreachable).`);
       }
     },
   );
@@ -394,8 +406,8 @@ export function createWorkerKingToolServer(deps: WorkerKingToolDeps): McpServerC
   const tools: Array<SdkMcpToolDefinition<any>> = [
     getActiveWindow,
     captureScreen,
-    buildSprintStateTool(),
-    buildSprintDiffTool(),
+    buildSprintStateTool(deps.config),
+    buildSprintDiffTool(deps.config),
   ];
   if (deps.memory)
     tools.push(buildMemoryTool(deps), buildRecallTool(deps), buildListMemoriesTool(deps));
@@ -417,13 +429,13 @@ export function createWorkerKingToolServer(deps: WorkerKingToolDeps): McpServerC
  * so handing them the full server would give a scheduled prompt with nobody
  * watching access to `capture_screen`, `remember` and `notify`. Scoping the
  * SERVER rather than the policy means nothing else is reachable however the
- * policy resolves. It also has no deps: nothing to wire, nothing to leak.
+ * policy resolves. Its one dep is the config, for the dashboard's address.
  */
-export function createBackgroundToolServer(): McpServerConfig {
+export function createBackgroundToolServer(config: Pick<ConfigStore, 'get'>): McpServerConfig {
   return createSdkMcpServer({
     name: WORKERKING_MCP_SERVER_NAME,
     version: '0.0.0',
-    tools: [buildSprintStateTool()],
+    tools: [buildSprintStateTool(config)],
   });
 }
 

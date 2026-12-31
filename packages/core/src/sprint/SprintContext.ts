@@ -5,16 +5,14 @@ import type { MorningFetchStatus } from './morning.js';
  * on every turn so Claude is always sprint-aware without a tool call, and owns
  * the deterministic standup fetch behind the "morning" trigger.
  *
- * Fetches from the local Sprint dashboard (http://127.0.0.1:5757/api/state).
- * Fails silently when Sprint is not running — the block is simply omitted.
+ * Fetches from the user's own dashboard (config `sprintUrl`, `/api/state`).
+ * Fails silently when none is set or it is not running — the block is omitted.
  * The block is cached for 10 minutes; a background refresh runs when stale.
  *
  * Every network path is single-flight. Two "morning"s in quick succession, or a
  * background staleness refresh overlapping a forced one, must never produce two
  * concurrent ADO fetches writing state.json.
  */
-
-const DEFAULT_BASE_URL = 'http://127.0.0.1:5757';
 
 /** What the daemon-side standup fetch achieved, handed to the protocol block. */
 export interface MorningFetchResult {
@@ -26,7 +24,8 @@ export interface MorningFetchResult {
 
 export interface SprintContextOptions {
   ttlMs?: number;
-  baseUrl?: string;
+  /** Read live, so a settings change applies at once; undefined = no dashboard. */
+  baseUrl?: () => string | undefined;
   /** Injected for tests; defaults to the global fetch. */
   fetchImpl?: typeof globalThis.fetch;
   /** How often to check whether the spawned fetch has landed. */
@@ -41,7 +40,9 @@ export class SprintContext {
   private cached: string | null = null;
   private fetchedAt = 0;
   private readonly ttlMs: number;
-  private readonly baseUrl: string;
+  private readonly baseUrl: () => string | undefined;
+  /** The address `cached` came from. */
+  private cachedFrom?: string;
   private readonly fetchImpl: typeof globalThis.fetch;
   private readonly pollMs: number;
   private readonly fetchTimeoutMs: number;
@@ -55,7 +56,7 @@ export class SprintContext {
 
   constructor(opts: SprintContextOptions = {}) {
     this.ttlMs = opts.ttlMs ?? 10 * 60 * 1000;
-    this.baseUrl = opts.baseUrl ?? DEFAULT_BASE_URL;
+    this.baseUrl = opts.baseUrl ?? (() => undefined);
     this.fetchImpl = opts.fetchImpl ?? ((...args) => globalThis.fetch(...args));
     this.pollMs = opts.pollMs ?? 1_000;
     this.fetchTimeoutMs = opts.fetchTimeoutMs ?? 90_000;
@@ -64,6 +65,14 @@ export class SprintContext {
 
   /** Synchronous — returns cached block or triggers a background refresh. */
   sprintBlock(): string {
+    const url = this.baseUrl();
+    if (url !== this.cachedFrom) {
+      // Another dashboard, or none any more: what we have is not about it.
+      this.cachedFrom = url;
+      this.cached = null;
+      this.fetchedAt = 0;
+    }
+    if (!url) return '';
     const age = Date.now() - this.fetchedAt;
     // Respect the TTL by recency, not by whether we have a block: a *failed*
     // fetch also sets fetchedAt, and re-fetching on every call until it succeeds
@@ -100,7 +109,10 @@ export class SprintContext {
   }
 
   private async doRefresh(): Promise<void> {
+    const url = this.baseUrl();
+    this.cachedFrom = url;
     const state = await this.readState();
+    if (this.baseUrl() !== url) return; // the setting changed meanwhile
     if (!state) {
       // Sprint not running / unreadable — omit the block rather than inject stale data.
       this.cached = null;
@@ -113,8 +125,10 @@ export class SprintContext {
 
   /** GET /api/state, or undefined when Sprint is unreachable or errored. */
   private async readState(): Promise<SprintApiState | undefined> {
+    const url = this.baseUrl();
+    if (!url) return undefined;
     try {
-      const res = await this.fetchImpl(`${this.baseUrl}/api/state`, {
+      const res = await this.fetchImpl(`${url}/api/state`, {
         signal: AbortSignal.timeout(4_000),
       });
       if (!res.ok) return undefined;
@@ -159,7 +173,7 @@ export class SprintContext {
     const previousFetch = before.staleness?.lastFetch ?? before.lastFetch ?? undefined;
 
     try {
-      const res = await this.fetchImpl(`${this.baseUrl}/api/refresh`, {
+      const res = await this.fetchImpl(`${this.baseUrl()}/api/refresh`, {
         method: 'POST',
         signal: AbortSignal.timeout(5_000),
       });
@@ -199,9 +213,7 @@ export class SprintContext {
   }
 
   private buildBlock(state: SprintApiState): string {
-    const lines: string[] = [
-      'Sprint standup context (from local dashboard, http://127.0.0.1:5757):',
-    ];
+    const lines: string[] = [`Sprint standup context (from local dashboard, ${this.baseUrl()}):`];
 
     if (state.sprint?.name) {
       const finish = state.sprint.finishDate ? new Date(state.sprint.finishDate) : null;

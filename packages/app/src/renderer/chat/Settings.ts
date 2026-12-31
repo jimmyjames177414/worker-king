@@ -230,12 +230,12 @@ export class Settings {
         row(
           'Project folder',
           'The repo Claude works in by default',
-          `<input data-cfg="claudeCwd" value="${str('claudeCwd')}" placeholder="e.g. C:\\code\\amethyst">`,
+          `<input data-cfg="claudeCwd" value="${str('claudeCwd')}" placeholder="e.g. C:\\code\\my-project">`,
         ) +
           stack(
             'Repo roots',
             'One folder per line; their subfolders are your projects',
-            `<textarea data-cfg="repoRoots" data-cfg-lines rows="2" placeholder="C:\\_repos&#10;\\\\wsl.localhost\\Ubuntu-22.04\\home\\me\\repos">${strLines('repoRoots')}</textarea>`,
+            `<textarea data-cfg="repoRoots" data-cfg-lines rows="2" placeholder="C:\\code&#10;\\\\wsl.localhost\\Ubuntu\\home\\me\\code">${strLines('repoRoots')}</textarea>`,
           ) +
           stack(
             'Environment notes',
@@ -244,7 +244,7 @@ export class Settings {
           ) +
           row(
             'Knowledge vault',
-            'Your context2 / claude-obsidian folder',
+            'Folder of an Obsidian-style wiki that Claude keeps',
             `<input data-cfg="vaultPath" value="${str('vaultPath')}" placeholder="path to your vault">`,
           ),
       )}
@@ -330,16 +330,21 @@ export class Settings {
 
       ${group(
         'Integrations',
-        toggle(
-          'localTranscriberEnabled',
-          'LocalTranscriber',
-          'Meeting transcription tools. Needs <code>dotnet build</code> in the project below, ' +
-            'and a daemon restart to take effect.',
+        row(
+          'Sprint dashboard',
+          'Address of your own dashboard; leave empty if you have none',
+          `<input data-cfg="sprintUrl" value="${str('sprintUrl')}" placeholder="e.g. http://127.0.0.1:8080">`,
         ) +
+          toggle(
+            'localTranscriberEnabled',
+            'LocalTranscriber',
+            'Meeting transcription tools. Needs <code>dotnet build</code> in the project below, ' +
+              'and a daemon restart to take effect.',
+          ) +
           row(
             'LocalTranscriber project',
             'Path passed to <code>dotnet run --project</code>',
-            `<input data-cfg="localTranscriberPath" value="${str('localTranscriberPath')}" placeholder="C:/_repos/LocalTranscriber/src/LocalTranscriber.Mcp">`,
+            `<input data-cfg="localTranscriberPath" value="${str('localTranscriberPath')}" placeholder="path to its LocalTranscriber.Mcp folder">`,
           ),
       )}
 

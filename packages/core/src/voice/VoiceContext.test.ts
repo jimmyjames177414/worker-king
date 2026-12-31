@@ -19,6 +19,11 @@ describe('computeVoiceContext', () => {
     }
   });
 
+  it('makes "morning" a command only for a user with a sprint dashboard', () => {
+    expect(computeVoiceContext('thin', INPUT)).not.toContain('standup');
+    expect(computeVoiceContext('thin', { ...INPUT, hasDashboard: true })).toContain('standup');
+  });
+
   it('thin = capability list only (no persona/orientation/sprint/memory/env)', () => {
     const out = computeVoiceContext('thin', INPUT);
     expect(out).not.toContain('PERSONA:');
