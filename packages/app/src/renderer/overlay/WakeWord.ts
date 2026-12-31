@@ -268,7 +268,10 @@ export class WakeWordController {
       const inputs = devices
         .filter((d) => d.kind === 'audioinput')
         .map((d) => ({ deviceId: d.deviceId, label: d.label || '(no label)' }));
-      console.warn('[wake] audio inputs visible to the renderer', fmt({ count: inputs.length, inputs }));
+      console.warn(
+        '[wake] audio inputs visible to the renderer',
+        fmt({ count: inputs.length, inputs }),
+      );
     } catch (err) {
       console.warn('[wake] could not enumerate audio inputs', fmt({ error: describeError(err) }));
     }

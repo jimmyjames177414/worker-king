@@ -10,11 +10,11 @@ not use `npm` or `yarn`.
 
 ## Architecture — three processes, one localhost WebSocket bus
 
-| Process               | Runtime                                | Role                                                                                    |
-| --------------------- | -------------------------------------- | --------------------------------------------------------------------------------------- |
-| Electron **main**     | Node (Electron)                        | windows, tray, global hotkey, secrets, spawns/supervises the daemon                     |
-| Renderer: **overlay** | Chromium                               | avatar state machine + voice (mic/WebRTC)                                               |
-| Renderer: **chat**    | Chromium                               | text chat, transcript, tasks, settings                                                  |
+| Process               | Runtime                                | Role                                                                                   |
+| --------------------- | -------------------------------------- | -------------------------------------------------------------------------------------- |
+| Electron **main**     | Node (Electron)                        | windows, tray, global hotkey, secrets, spawns/supervises the daemon                    |
+| Renderer: **overlay** | Chromium                               | avatar state machine + voice (mic/WebRTC)                                              |
+| Renderer: **chat**    | Chromium                               | text chat, transcript, tasks, settings                                                 |
 | Core **daemon**       | plain Node (**zero Electron imports**) | Codex Agent SDK, supervisor, tasks, capability manifest, config, memory, **WS server** |
 
 The three UI processes reach the daemon over `localhost` WebSocket. Native-Windows vs WSL is only a
