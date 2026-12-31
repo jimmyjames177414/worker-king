@@ -253,11 +253,11 @@ export class Settings {
         'Permissions &amp; hotkeys',
         row(
           'Tool permissions',
-          'How file and shell changes are gated',
+          'What it may do without asking you',
           select('toolPermissionMode', cfg['toolPermissionMode'] ?? 'gated', [
-            ['gated', 'Ask before file/shell changes'],
+            ['gated', 'Ask before anything but looking'],
             ['auto', 'Allow all tools without asking'],
-            ['readonly', 'Never allow file/shell changes'],
+            ['readonly', 'Look only, never change anything'],
           ]),
         ) +
           row(

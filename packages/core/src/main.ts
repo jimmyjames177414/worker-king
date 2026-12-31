@@ -322,7 +322,7 @@ async function resolveBrain(
     scheduleReminder,
     audit: (e) => log.child('tool').info(e.tool, { detail: e.detail }),
   });
-  // N1: gate the Claude Code toolset. Destructive tools (Bash/Write/Edit) are
+  // N1: gate the Claude Code toolset. Every tool not known to be harmless is
   // confirmed via a fail-closed UI round-trip in 'gated' mode (the default),
   // denied outright in 'readonly', or unchecked in 'auto'. Read live from config.
   const canUseTool = createToolPolicy({

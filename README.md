@@ -23,12 +23,13 @@ uncomfortable consequence is written into the source:
 >
 > <sub>[`packages/core/src/claude/toolPolicy.ts`](packages/core/src/claude/toolPolicy.ts)</sub>
 
-So the gate fails closed, in three specific ways you can check. A mutating tool call pops a
-confirmation in the chat window, and denies if nobody answers within 120 seconds. It
-denies immediately if no chat window is open at all, so there is no silent-approve path
-([`WsToolConfirmer.ts`](packages/core/src/claude/WsToolConfirmer.ts)). In `readonly` mode
-the policy is an *allow*-list, not a deny-list, precisely because a deny-list "fails open
-for any tool the SDK adds or renames later." And optional features that are not installed
+So the gate fails closed, in three specific ways you can check. A tool that can do more than
+look pops a confirmation in the chat window, and denies if nobody answers within 120
+seconds. It denies immediately if no chat window is open at all, so there is no
+silent-approve path ([`WsToolConfirmer.ts`](packages/core/src/claude/WsToolConfirmer.ts)).
+The policy is an *allow*-list of harmless tools, not a list of dangerous ones, precisely
+because a list of dangerous ones would "fail open for any tool the SDK adds or renames
+later": a tool it does not know asks (`gated`) or is refused (`readonly`). And optional features that are not installed
 are reported as unavailable and disabled in the settings UI with a reason, rather than
 degrading quietly ([`runtime/features.ts`](packages/core/src/runtime/features.ts)).
 
@@ -53,7 +54,7 @@ No alt-tabbing, no browser.
 | Floating avatar overlay | Transparent, click-through overlay window with an animated state machine (idle / listening / thinking / talking / alert). Lives in the corner of your desktop without stealing focus. |
 | Voice I/O - GPT Realtime | Full-duplex WebRTC voice via OpenAI GPT Realtime (`gpt-realtime-mini` or `gpt-4o-realtime`). Ephemeral keys are minted in the Electron main process, so your real API key never reaches the renderer. |
 | Claude Code brain | Rides your existing Claude Pro/Max subscription through the TypeScript Agent SDK - no extra API spend. The voice model delegates tasks and narrates progress as it streams in. |
-| Tool-permission policy | Every mutating tool call is allowed, denied, or escalated to a visible confirmation prompt. Pure and unit-tested, separate from the SDK and the WS bus. |
+| Tool-permission policy | Every call of a tool that is not known to be harmless is denied or escalated to a visible confirmation prompt, a sub-agent's calls too. Pure and unit-tested, separate from the SDK and the WS bus. |
 | Push-to-talk hotkey | Global shortcut (default `Ctrl+Shift+Space`) toggles the voice session from anywhere in Windows. Configurable. |
 | Explain-selection hotkey | Select text in any app, press `Ctrl+Shift+E`, and WorkerKing explains it in a toast and speaks the answer. |
 | Live captions | Real-time captions bubble above the avatar as you speak and as it replies. |
@@ -89,10 +90,10 @@ as unavailable.
 flowchart TD
     V["You speak a turn<br/>(overlay, WebRTC)"] --> D["Core daemon<br/>Claude Agent SDK"]
     D --> T{"Tool call<br/>requested"}
-    T -->|"Read, Grep, Glob,<br/>WebFetch, mcp__*"| A["Allow"]
-    T -->|"Bash, Write, Edit,<br/>MultiEdit, KillShell"| M{"Permission<br/>mode"}
-    M -->|"readonly"| X["Deny<br/>(allow-list: unknown tools deny too)"]
-    M -->|"ask"| C["tool.confirm_request<br/>→ chat window"]
+    T -->|"On the harmless list: Read, Grep,<br/>WebFetch, WorkerKing's own tools"| A["Allow"]
+    T -->|"Everything else: Bash, Write, Edit,<br/>Monitor, any tool it does not know"| M{"Permission<br/>mode"}
+    M -->|"readonly"| X["Deny"]
+    M -->|"gated"| C["tool.confirm_request<br/>→ chat window"]
     C -->|"approved"| A
     C -->|"rejected"| X
     C -->|"no chat client, or<br/>no answer in 120s"| X
@@ -101,6 +102,11 @@ flowchart TD
 
 The policy module is pure: no SDK imports, no WebSocket. Every branch above is covered
 by unit tests rather than by reasoning about a live session.
+
+Two things pass without a question by design. A shell command that Claude Code itself
+judges to only look (`ls`, say) runs. And the mode `auto`, which you have to choose in
+the settings, asks nothing at all. The MCP connectors of your claude.ai account, which
+Claude Code can bring in by itself, do ask.
 
 ## Three processes, one WebSocket bus
 
@@ -245,7 +251,7 @@ before the toggle will enable.
   `Bash` or `Write` call happens; once approved it runs with your user's privileges, in
   your files. The gate is a confirmation prompt, not a container.
 - Voice recognition is not authentication. Nothing distinguishes your voice from
-  anyone else's within earshot. That is exactly why mutating tools ask before acting. If
+  anyone else's within earshot. That is exactly why tools that can change something ask before acting. If
   you leave the session open in a shared room, treat it as an open terminal.
 - Cloud voice means cloud audio. With the GPT Realtime provider, your speech goes to
   OpenAI under your key. Only the local cascade avoids that, and it needs the optional

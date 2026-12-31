@@ -219,9 +219,10 @@ export type ConversationSummary = z.infer<typeof conversationSummarySchema>;
 
 /**
  * How the Claude Code toolset (Bash/Write/Edit, etc.) is permitted to run.
- * - `gated`  — destructive tools require an explicit confirmation (fail-closed).
+ * - `gated`  — every tool not known to be harmless requires an explicit
+ *   confirmation (fail-closed).
  * - `auto`   — the SDK default (no WorkerKing-side gate).
- * - `readonly` — deny mutating tools outright (used when acting on untrusted
+ * - `readonly` — deny those tools outright (used when acting on untrusted
  *   screen-derived input, and selectable by cautious users).
  */
 export const toolPermissionModeSchema = z.enum(['gated', 'auto', 'readonly']);

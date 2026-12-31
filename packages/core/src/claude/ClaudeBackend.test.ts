@@ -1,5 +1,10 @@
 import { describe, it, expect, vi } from 'vitest';
-import type { SDKMessage } from '@anthropic-ai/claude-agent-sdk';
+import type {
+  Options,
+  PreToolUseHookInput,
+  SDKMessage,
+  SyncHookJSONOutput,
+} from '@anthropic-ai/claude-agent-sdk';
 import {
   ClaudeBackend,
   ClaudeAuthError,
@@ -168,6 +173,31 @@ describe('ClaudeBackend.respond', () => {
       preset: 'claude_code',
       append: 'You are Jarvis.',
     });
+  });
+
+  it('brings every tool that is not known to be harmless to canUseTool', async () => {
+    let options: Options | undefined;
+    const backend = new ClaudeBackend({
+      canUseTool: async () => ({ behavior: 'deny', message: 'no' }),
+      queryFn: fakeQuery([successResult('s', 'ok')], (p) => {
+        options = (p as { options?: Options }).options;
+      }),
+    });
+    await backend.respond('hi', () => {});
+    const hook = options?.hooks?.PreToolUse?.[0]?.hooks[0];
+    const decision = async (tool_name: string, permission_mode = 'default') => {
+      const input = { hook_event_name: 'PreToolUse', tool_name, tool_input: {}, permission_mode };
+      const out = await hook?.(input as unknown as PreToolUseHookInput, 'id', {
+        signal: new AbortController().signal,
+      });
+      return (out as SyncHookJSONOutput).hookSpecificOutput;
+    };
+    const ask = { hookEventName: 'PreToolUse', permissionDecision: 'ask' };
+    expect(await decision('CronCreate')).toEqual(ask);
+    expect(await decision('SomeToolOfNextYear')).toEqual(ask);
+    expect(await decision('Bash', 'acceptEdits')).toEqual(ask);
+    expect(await decision('Read')).toBeUndefined();
+    expect(await decision('mcp__workerking__recall')).toBeUndefined();
   });
 
   it('maps auth-shaped failures to ClaudeAuthError', async () => {

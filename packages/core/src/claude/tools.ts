@@ -413,7 +413,7 @@ export function createWorkerKingToolServer(deps: WorkerKingToolDeps): McpServerC
  * one read-only tool, `get_standup_state`.
  *
  * Deliberately not `createWorkerKingToolServer`. Background brains run under the
- * 'readonly' policy, and `isReadonlySafe` blanket-allows every `mcp__*` name —
+ * 'readonly' policy, and `isHarmlessTool` passes every tool of this server —
  * so handing them the full server would give a scheduled prompt with nobody
  * watching access to `capture_screen`, `remember` and `notify`. Scoping the
  * SERVER rather than the policy means nothing else is reachable however the
