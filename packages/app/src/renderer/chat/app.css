@@ -496,6 +496,26 @@ a:hover {
   overflow-wrap: anywhere;
 }
 
+.ask__more {
+  margin-top: 8px;
+  padding-top: 8px;
+  border-top: 1px solid var(--wk-border-strong);
+  color: var(--wk-text-soft);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.ask__more[hidden] {
+  display: none;
+}
+
+.ask .btn:disabled {
+  filter: grayscale(1);
+  opacity: 0.45;
+  box-shadow: none;
+  cursor: default;
+}
+
 .ask__buttons {
   display: flex;
   justify-content: flex-end;
