@@ -60,7 +60,7 @@ No alt-tabbing, no browser.
 | Live captions            | Real-time captions bubble above the avatar as you speak and as it replies.                                                                                                                                                                                                                |
 | Wake word                | Opt-in hands-free start via the community openWakeWord `computer` model (v2 also answers to "hey computer"), running over onnxruntime-web in the overlay. Models are checked in. Wake is start-only and suspended during a session, so a false fire while idle costs one listening chime. |
 | Expandable chat window   | Full transcript, task list, and settings panel from the system tray.                                                                                                                                                                                                                      |
-| Capability discovery     | Detects your Claude skills, slash commands, agents, and MCP servers and builds a live capability manifest, refreshed as you add more.                                                                                                                                                     |
+| Capability discovery     | Detects your own Claude skills, slash commands, agents, and MCP servers (not those of a project folder) and builds a live capability manifest, refreshed as you add more.                                                                                                                 |
 | Proactive notices        | Reminders, watch heads-ups, and `notify` tool calls surface as Windows toasts and spoken announcements. Off by default.                                                                                                                                                                   |
 | Screen awareness         | Optional screenshot capture for context, behind the same request/reply approval round-trip as tool confirmation. Off by default.                                                                                                                                                          |
 | Memory                   | Conversation memory persisted across sessions, with a nightly consolidation job.                                                                                                                                                                                                          |
@@ -102,10 +102,16 @@ flowchart TD
 The policy module is pure: no SDK imports, no WebSocket. Every branch above is covered
 by unit tests rather than by reasoning about a live session.
 
-Two things pass without a question by design. A shell command that Claude Code itself
-judges to only look (`ls`, say) runs. And the mode `auto`, which you have to choose in
-the settings, asks nothing at all. The MCP connectors of your claude.ai account, which
-Claude Code can bring in by itself, do ask.
+Three things pass without a question by design. A shell command that Claude Code itself
+judges to only look (`ls`, say) runs. The tools of LocalTranscriber, which can start and
+stop a recording, run once you have switched it on in the settings. And the mode `auto`,
+which you have to choose in the settings, asks nothing at all. The MCP connectors of your
+claude.ai account, which Claude Code can bring in by itself, do ask.
+
+A project folder cannot bring its own hooks or MCP servers along: WorkerKing does not load
+the `.claude/` settings or the `.mcp.json` of the folder it works in. What you have set up
+for yourself in `~/.claude` is read at the start, to list your skills, and your own hooks
+for the start of a session run then.
 
 ## Three processes, one WebSocket bus
 

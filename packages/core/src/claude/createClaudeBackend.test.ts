@@ -1,5 +1,21 @@
-import { describe, it, expect } from 'vitest';
-import { hasNoLogin } from './createClaudeBackend.js';
+import { describe, it, expect, vi } from 'vitest';
+import { startup } from '@anthropic-ai/claude-agent-sdk';
+import { hasNoLogin, probeClaude } from './createClaudeBackend.js';
+
+vi.mock('@anthropic-ai/claude-agent-sdk', () => ({
+  query: vi.fn(),
+  startup: vi.fn().mockRejectedValue(new Error('no Claude Code in a test')),
+}));
+
+describe('probeClaude', () => {
+  it('loads no settings files, so a project folder cannot run its hooks at the start', async () => {
+    await probeClaude('/some/project');
+    expect(vi.mocked(startup).mock.calls[0][0]?.options).toEqual({
+      cwd: '/some/project',
+      settingSources: [],
+    });
+  });
+});
 
 // The answers of the real Claude Code, one for each way to be (or not be) logged in.
 describe('hasNoLogin', () => {

@@ -440,7 +440,6 @@ async function resolveBrain(
         server.broadcast('capability.updated', { manifest });
         recomputeVoiceContext(); // the capability list feeds the voice prompt
       },
-      cwd,
     });
     // Replay the latest manifest + voice context to any client that connects after
     // they were built (chat command palette; overlay voice prompt).

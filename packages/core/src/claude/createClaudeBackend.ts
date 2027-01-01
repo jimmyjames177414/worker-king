@@ -54,7 +54,9 @@ async function needsLogin(warm: WarmQuery, timeoutMs: number): Promise<boolean> 
 export async function probeClaude(cwd?: string, timeoutMs = 8000): Promise<ClaudeHealth> {
   const warmPromise = startup({
     initializeTimeoutMs: timeoutMs,
-    options: cwd ? { cwd } : {},
+    // As in the working session (ClaudeBackend): without this, the hooks and MCP
+    // servers of the project folder would run here, before anybody is asked.
+    options: { settingSources: [], ...(cwd ? { cwd } : {}) },
   });
   try {
     const warm = await withTimeout(warmPromise, timeoutMs + 1000, 'probe timed out');
