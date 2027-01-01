@@ -17,6 +17,21 @@ export type VoiceContextLevel = 'thin' | 'standard' | 'rich' | 'maximal';
 export const MAX_VOICE_PROMPT_CHARS = 6000;
 
 /**
+ * Only for a user with a sprint dashboard (config `sprintUrl`).
+ *
+ * The standup triggers look like greetings but are commands; without this
+ * carve-out "morning" is answered with "Good morning!" and never reaches the
+ * worker. The worker recognises the exact phrase, so pass it through unchanged
+ * rather than paraphrasing it into a task description.
+ */
+const STANDUP_EXCEPTION = [
+  'EXCEPTION — these are NOT small talk: "morning", "standup", "my tasks", "what\'s on my plate",',
+  '"refresh daily context". They mean "run my daily standup briefing". Say a short filler, then call',
+  'delegate_to_worker with the task set to the user\'s exact words and nothing else (task: "morning").',
+  'Do not add context, do not rephrase, and do not answer the greeting yourself.',
+];
+
+/**
  * The behavioral base (moved here from the overlay's hardcoded string). This is
  * ROLE, not context — it's included at every level.
  *
@@ -24,7 +39,7 @@ export const MAX_VOICE_PROMPT_CHARS = 6000;
  * the voice model ever sees, and at `standard`+ a hardcoded one would contradict
  * the persona block that follows it.
  */
-export function voiceBasePrompt(assistantName?: string): string {
+export function voiceBasePrompt(assistantName?: string, hasDashboard = false): string {
   const name = assistantName?.trim() || 'WorkerKing';
   return [
     `You are ${name}, a helpful desktop voice assistant. Keep spoken replies concise and natural.`,
@@ -35,14 +50,7 @@ export function voiceBasePrompt(assistantName?: string): string {
     "they arrive; read them out naturally. Use check_task_status ONLY when the user asks how it's going —",
     'never poll it on your own or narrate repeated status checks. While a task runs, stay quiet unless',
     'the user speaks or an update arrives. Use cancel_task if they want to stop.',
-    // The standup triggers look like greetings but are commands; without this
-    // carve-out "morning" is answered with "Good morning!" and never reaches the
-    // worker. The worker recognises the exact phrase, so pass it through unchanged
-    // rather than paraphrasing it into a task description.
-    'EXCEPTION — these are NOT small talk: "morning", "standup", "my tasks", "what\'s on my plate",',
-    '"refresh daily context". They mean "run my daily standup briefing". Say a short filler, then call',
-    'delegate_to_worker with the task set to the user\'s exact words and nothing else (task: "morning").',
-    'Do not add context, do not rephrase, and do not answer the greeting yourself.',
+    ...(hasDashboard ? STANDUP_EXCEPTION : []),
   ].join(' ');
 }
 
@@ -53,6 +61,8 @@ export const VOICE_BASE_PROMPT = voiceBasePrompt();
 export interface VoiceContextInput {
   /** What the assistant calls itself (config `assistantName`) — used in the base. */
   assistantName?: string;
+  /** The user has a sprint dashboard, so "morning" is a command — used in the base. */
+  hasDashboard?: boolean;
   /** Rendered capability summary (renderVoiceSummary) — included at every level. */
   capabilitySummary?: string;
   /** Short voice persona (name + personality) — standard+. */
@@ -88,7 +98,7 @@ function blocksForLevel(level: VoiceContextLevel, i: VoiceContextInput): Array<s
  */
 export function computeVoiceContext(level: VoiceContextLevel, input: VoiceContextInput): string {
   const parts = [
-    voiceBasePrompt(input.assistantName),
+    voiceBasePrompt(input.assistantName, input.hasDashboard),
     input.capabilitySummary,
     ...blocksForLevel(level, input),
   ]

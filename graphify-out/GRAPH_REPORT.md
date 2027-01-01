@@ -1,4 +1,4 @@
-# Graph Report - C:\_repos\worker-king  (2026-07-14)
+# Graph Report - worker-king  (2026-07-14)
 
 ## Corpus Check
 - cluster-only mode — file stats not available

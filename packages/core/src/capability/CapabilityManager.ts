@@ -18,21 +18,17 @@ export interface CapabilityManagerOptions {
   sdkOptions?: Options;
   broadcast: (manifest: CapabilityManifest) => void;
   now?: () => number;
-  /** Dirs to watch; defaults to user + project skills/agents. */
+  /** Dirs to watch; defaults to the user's own skills/agents. */
   watchDirs?: string[];
   debounceMs?: number;
-  cwd?: string;
 }
 
-export function defaultWatchDirs(cwd = process.cwd()): string[] {
+export function defaultWatchDirs(): string[] {
   const home = homedir();
   return [
     join(home, '.claude', 'skills'),
     join(home, '.claude', 'agents'),
     join(home, '.claude', 'commands'),
-    join(cwd, '.claude', 'skills'),
-    join(cwd, '.claude', 'agents'),
-    join(cwd, '.claude', 'commands'),
   ];
 }
 
@@ -48,7 +44,7 @@ export class CapabilityManager {
   constructor(private readonly opts: CapabilityManagerOptions) {
     this.now = opts.now ?? (() => Date.now());
     this.debounceMs = opts.debounceMs ?? 800;
-    this.watchDirs = opts.watchDirs ?? defaultWatchDirs(opts.cwd);
+    this.watchDirs = opts.watchDirs ?? defaultWatchDirs();
   }
 
   getManifest(): CapabilityManifest | undefined {
@@ -65,7 +61,9 @@ export class CapabilityManager {
     this.version += 1;
     const manifest = await buildCapabilityManifest({
       queryFn: this.opts.queryFn,
-      options: this.opts.sdkOptions,
+      // The user's own settings only. Loading the project folder's would run the
+      // hooks and MCP servers it brings along, and nobody is asked about those.
+      options: { ...this.opts.sdkOptions, settingSources: ['user'] },
       version: this.version,
       now: this.now,
     });

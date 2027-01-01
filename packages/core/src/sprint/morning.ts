@@ -95,8 +95,8 @@ export function morningProtocolBlock(fetch?: {
   if (fetch) {
     if (fetch.status === 'unreachable') {
       lines.push(
-        '  Note: the last standup fetch could not reach the Sprint dashboard',
-        '  (http://127.0.0.1:5757), so the data may be stale or missing. Say so rather than guessing.',
+        '  Note: the last standup fetch could not reach the Sprint dashboard, so the data may be',
+        '  stale or missing. Say so rather than guessing.',
       );
     } else if (fetch.status === 'stale' || fetch.lastFetchOk === false) {
       lines.push(

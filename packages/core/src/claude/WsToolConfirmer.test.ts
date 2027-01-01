@@ -33,7 +33,7 @@ describe('WsToolConfirmer', () => {
   it('denies immediately when no chat client is connected', async () => {
     const { server } = fakeServer(undefined);
     const confirmer = new WsToolConfirmer(server);
-    await expect(confirmer.confirm({ tool: 'Bash', summary: 'rm -rf /' })).resolves.toBe(false);
+    await expect(confirmer.confirm({ tool: 'Bash', summary: 'rm -rf /' })).resolves.toBeUndefined();
   });
 
   it('denies when nobody replies before the timeout', async () => {
@@ -42,10 +42,8 @@ describe('WsToolConfirmer', () => {
       const { server } = fakeServer(fakeClient());
       const confirmer = new WsToolConfirmer(server, 50);
       const pending = confirmer.confirm({ tool: 'Bash', summary: 'rm -rf /' });
-      let settled: boolean | undefined;
-      void pending.then((v) => (settled = v));
       await vi.advanceTimersByTimeAsync(50);
-      expect(settled).toBe(false);
+      await expect(pending).resolves.toBeUndefined(); // not `false`: nobody said no
     } finally {
       vi.useRealTimers();
     }

@@ -2,7 +2,7 @@
   "name": "worker-king",
   "version": "0.0.0",
   "private": true,
-  "description": "WorkerKing — a personal Jarvis-style AI assistant for Windows, powered by Claude Code.",
+  "description": "WorkerKing — a helper on your Windows desktop that you talk to, powered by Claude Code.",
   "license": "MIT",
   "packageManager": "pnpm@10.33.0",
   "engines": {

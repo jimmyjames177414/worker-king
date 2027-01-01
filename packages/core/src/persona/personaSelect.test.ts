@@ -20,10 +20,10 @@ describe('computePersonaAppend (name + personality)', () => {
     // orphan one must be inert rather than resurrect the old branch.
     const config = new ConfigStore({
       assistantName: 'Bea',
-      characterCard: { spec: 'chara_card_v2', data: { name: 'Jarvis' } },
+      characterCard: { spec: 'chara_card_v2', data: { name: 'Robin' } },
     });
     const append = computePersonaAppend(config);
     expect(append).toContain('You are Bea');
-    expect(append).not.toContain('Jarvis');
+    expect(append).not.toContain('Robin');
   });
 });

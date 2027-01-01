@@ -4,7 +4,7 @@
  * Architecture is complete and wired; the detector is pluggable. The default
  * NullWakeWordDetector never fires (safe: the feature is a no-op until a real
  * model is installed). Dropping in an openWakeWord-backed detector
- * (onnxruntime-web + the melspectrogram + "hey jarvis"/custom model) is the one
+ * (onnxruntime-web + the melspectrogram + "computer"/custom model) is the one
  * remaining step, and it needs a Windows machine + mic to verify — hence it isn't
  * wired to untested inference here.
  *
@@ -268,7 +268,10 @@ export class WakeWordController {
       const inputs = devices
         .filter((d) => d.kind === 'audioinput')
         .map((d) => ({ deviceId: d.deviceId, label: d.label || '(no label)' }));
-      console.warn('[wake] audio inputs visible to the renderer', fmt({ count: inputs.length, inputs }));
+      console.warn(
+        '[wake] audio inputs visible to the renderer',
+        fmt({ count: inputs.length, inputs }),
+      );
     } catch (err) {
       console.warn('[wake] could not enumerate audio inputs', fmt({ error: describeError(err) }));
     }

@@ -2,9 +2,8 @@
  * SprintWatcher — subscribes to Sprint's SSE event stream and broadcasts
  * proactive.notify when diffs arrive (new items assigned, guard trips).
  *
- * WorkerKing is the active subscriber; Sprint stays a passive data source.
- * Topologically clean: Windows daemon → WSL2 Sprint at port 5757, the same
- * direction as the get_standup_state tool (already working).
+ * WorkerKing is the active subscriber; Sprint stays a passive data source. The
+ * address is the user's own (config `sprintUrl`); without one nothing connects.
  *
  * Reconnects with exponential backoff when Sprint is not running.
  */
@@ -14,36 +13,46 @@ import type { Logger } from '../util/logger.js';
 
 export class SprintWatcher {
   private controller: AbortController | null = null;
+  private timer?: ReturnType<typeof setTimeout>;
   private stopped = false;
   private retryMs = 5_000;
   private readonly maxRetryMs = 60_000;
 
   constructor(
     private readonly notify: (n: ProactiveNotice) => void,
+    private readonly baseUrl: () => string | undefined,
     private readonly logger?: Pick<Logger, 'info' | 'warn'>,
   ) {}
 
   start(): void {
+    if (!this.baseUrl()) {
+      this.logger?.info(
+        'no sprint dashboard is set, so none is asked; its address goes into Settings, Integrations',
+      );
+      return;
+    }
     this.stopped = false;
+    this.retryMs = 5_000;
     this.scheduleConnect(0);
   }
 
   stop(): void {
     this.stopped = true;
+    clearTimeout(this.timer);
     this.controller?.abort();
     this.controller = null;
   }
 
   private scheduleConnect(delayMs: number): void {
     if (this.stopped) return;
-    setTimeout(() => void this.connect(), delayMs);
+    this.timer = setTimeout(() => void this.connect(), delayMs);
   }
 
   private async connect(): Promise<void> {
     if (this.stopped) return;
     this.controller = new AbortController();
     try {
-      const res = await fetch('http://127.0.0.1:5757/events', {
+      const res = await fetch(`${this.baseUrl()}/events`, {
         headers: { Accept: 'text/event-stream', 'Cache-Control': 'no-cache' },
         signal: this.controller.signal,
       });

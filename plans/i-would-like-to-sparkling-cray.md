@@ -14,7 +14,7 @@ today it's *too* thin in two avoidable ways:
 2. **It gets no ambient context at all.** The voice system prompt is a hardcoded string in
    `overlay/main.ts` + the capability summary. The rich context the daemon already assembles for
    Claude (persona/character-card, environment/repo-roots, sprint, memory) never reaches the voice
-   layer — so it can't address the user by name, resolve "work on amethyst" to a folder, or answer
+   layer — so it can't address the user by name, resolve "work on my-project" to a folder, or answer
    trivial orientation questions without a full delegation round-trip. The user's custom personality
    doesn't even change how the voice behaves.
 

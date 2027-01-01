@@ -21,6 +21,7 @@ import type { Logger } from '../util/logger.js';
 import type { EnvironmentContext } from '../environment/EnvironmentContext.js';
 import type { SprintContext } from '../sprint/SprintContext.js';
 import { isMorningTrigger } from '../sprint/morning.js';
+import { sprintUrl } from '../sprint/sprintUrl.js';
 
 /** How the Supervisor manages proactive watches (persist + live reload). */
 export interface WatchDeps {
@@ -132,7 +133,7 @@ export class Supervisor {
    * to fail the turn: a dead dashboard degrades to a stale briefing that says so.
    */
   private async maybeRunStandupFetch(text: string, turnId: string): Promise<void> {
-    if (!this.sprint || !isMorningTrigger(text)) return;
+    if (!this.sprint || !sprintUrl(this.config) || !isMorningTrigger(text)) return;
     const log = this.logger?.child('standup');
     log?.info('morning trigger', { turnId });
     try {
@@ -471,7 +472,7 @@ export class Supervisor {
 
   /** All watches = built-ins + user-defined. */
   private allWatches(): Watch[] {
-    return composeWatches(this.watches?.store);
+    return composeWatches(this.watches?.store, sprintUrl(this.config) !== undefined);
   }
 
   private sendWatches(client: WsClient): void {

@@ -3,7 +3,7 @@ import { join } from 'node:path';
 
 /**
  * VaultContext — points the daemon brain at the user's global knowledge vault
- * (a claude-obsidian / "context2"-style Obsidian wiki maintained by Claude).
+ * (an Obsidian-style wiki maintained by Claude).
  *
  * The vault's own design gives us two cheap, high-value excerpts:
  *   - `wiki/hot.md`   — the hot cache: recent-session context, written to be

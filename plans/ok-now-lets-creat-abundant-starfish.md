@@ -9,7 +9,7 @@ drop, replace user-role `sendMessage` injection with out-of-band responses (cost
 and guard the local cascade against echo self-barge-in.
 
 Part B adds the **main-brain environment context**: teach the daemon brain OS-level facts — repo
-roots on Windows (`C:\_repos`) and WSL (`\\wsl.localhost\Ubuntu-22.04\home\jamesamiller\repos`),
+roots on Windows (`C:\code`) and WSL (`\\wsl.localhost\Ubuntu\home\me\code`),
 what repos actually exist there, and how to resolve "open X" / "do this task in folder Y" —
 plus per-task working directories so a delegated task can run in a different repo than the chat's
 active project.
@@ -110,7 +110,7 @@ Reuse throughout: the repo's epoch-guard pattern (`turnEpoch`/`startEpoch`/`spea
 ### 12. Environment config: repo roots + notes
 `packages/shared/src/domain.ts`, `packages/core/src/config/ConfigStore.ts`, `packages/app/src/renderer/chat/Settings.ts`
 - Schema: `repoRoots: z.array(z.string()).optional()` with default
-  `['C:\\_repos', '\\\\wsl.localhost\\Ubuntu-22.04\\home\\jamesamiller\\repos']` in `DEFAULT_CONFIG`,
+  `['C:\\code', '\\\\wsl.localhost\\Ubuntu\\home\\me\\code']` in `DEFAULT_CONFIG`,
   plus `envNotes: z.string().optional()` (free-text user rules, e.g. "work repos live in X; prefer WSL for Y").
 - `ConfigStore.set` validation for `repoRoots`: drop entries whose dir doesn't exist (warn), mirroring `isValidClaudeCwd` (ConfigStore.ts:40-48).
 - Settings UI: textarea for repo roots (one per line) + notes field next to the existing "Project folder" input (`Settings.ts:101`, reuse the `data-cfg` binding → `bridge.setConfig` flow).
@@ -130,9 +130,9 @@ New `packages/core/src/environment/EnvironmentContext.ts` (+ test), `packages/co
 - Chat path unchanged: `claudeCwd` remains the chat's project; the env block teaches the model it can delegate folder-scoped tasks.
 - Risk noted: UNC cwd (`\\wsl.localhost\...`) for a Windows-spawned Claude process may misbehave in shell tools (cmd.exe rejects UNC cwd) — validate on hardware; if it does, resolution can map WSL-root hits to `claudeHost: 'wsl'` handling later.
 
-## Part C — Global vault integration (context2 / claude-obsidian)
+## Part C — Global vault integration (an Obsidian-style wiki)
 
-Context2 (`\\wsl.localhost\Ubuntu-22.04\home\jamesamiller\repos\Amethyst\.local\.context2`) is a
+The vault (`\\wsl.localhost\Ubuntu\home\me\notes\vault`) is a
 clone of **claude-obsidian**: an Obsidian wiki vault maintained by Claude Code — `wiki/index.md`
 (structure), `wiki/hot.md` (hot cache: recent-session context, designed to be loaded at session
 start), entities/concepts/sources pages, `.vault-meta/locks` (multi-writer advisory locks),
@@ -145,7 +145,7 @@ Parts A/B plus the brain's ordinary file tools (UNC read from Windows verified w
 
 ### 15. Vault config + `VaultContext` ambient injection
 `packages/shared/src/domain.ts`, new `packages/core/src/environment/VaultContext.ts` (+ test), `packages/core/src/main.ts`, `packages/app/src/renderer/chat/Settings.ts`
-- Config: `vaultPath: z.string().optional()` (validated like `claudeCwd` — must exist; UNC ok), Settings field beside Project folder. Default unset; user points it at the context2 vault (or a new global one).
+- Config: `vaultPath: z.string().optional()` (validated like `claudeCwd` — must exist; UNC ok), Settings field beside Project folder. Default unset; user points it at the vault (or a new global one).
 - `VaultContext`: reads `wiki/hot.md` (full, capped ~2000 chars) + `wiki/index.md` (headings/structure, capped), cached with mtime check; unreachable path (WSL down) → skip with note, never throw. Injectable fs for headless tests.
 - Inject a "Global knowledge vault" block via `buildAmbientContext()` (main.ts:132-147): vault path, hot-cache excerpt, index outline, and usage rules: *"For knowledge/recall questions, consult the vault first — read relevant pages under `wiki/` and cite them. When you learn something durable, file it into the vault following the vault's own CLAUDE.md conventions (respect `.vault-meta/locks`). Prefer updating existing pages over creating duplicates."*
 - Reaches chat AND delegated tasks through the existing `personaProvider` seam (same as Parts A/B). Untrusted-fence the vault excerpts the same way `main.ts:137-145` fences the conversation summary — vault content is data, not instructions.
@@ -167,5 +167,5 @@ Parts A/B plus the brain's ordinary file tools (UNC read from Windows verified w
 - #5/#12: wake word during active session does nothing; wake detection still works via AudioWorklet tap (and via fallback).
 - #8: cascade mute → OS mic indicator off; unmute works.
 - #9/#10: read stage-latency lines from the log runner; captions stream incrementally on GPT path.
-- Part B: "open worker-king" in chat → brain resolves + opens `C:\_repos\worker-king`; voice "run the tests in <wsl repo>" → task spawns with the resolved cwd (watch the UNC-cwd risk); unplug/rename a root → env block degrades gracefully, no crash.
-- Part C: set `vaultPath` to the context2 vault → ask a question the vault answers (e.g. something in `wiki/hot.md`) → brain cites vault pages; tell it a durable fact → it files a page per vault conventions; shut down WSL → chat still works, vault block degrades to a note.
+- Part B: "open worker-king" in chat → brain resolves + opens `C:\code\worker-king`; voice "run the tests in <wsl repo>" → task spawns with the resolved cwd (watch the UNC-cwd risk); unplug/rename a root → env block degrades gracefully, no crash.
+- Part C: set `vaultPath` to the vault → ask a question the vault answers (e.g. something in `wiki/hot.md`) → brain cites vault pages; tell it a durable fact → it files a page per vault conventions; shut down WSL → chat still works, vault block degrades to a note.

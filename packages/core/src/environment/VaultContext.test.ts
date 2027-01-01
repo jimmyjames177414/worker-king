@@ -2,7 +2,7 @@ import { describe, it, expect } from 'vitest';
 import { join } from 'node:path';
 import { VaultContext, type VaultFs } from './VaultContext.js';
 
-const VAULT = '\\\\wsl\\repos\\Amethyst\\.local\\.context2';
+const VAULT = '\\\\wsl\\notes\\vault';
 
 function fakeFs(files: Record<string, string>): VaultFs {
   return {

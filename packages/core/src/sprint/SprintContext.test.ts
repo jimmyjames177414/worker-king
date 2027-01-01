@@ -3,6 +3,8 @@ import { SprintContext } from './SprintContext.js';
 
 afterEach(() => vi.restoreAllMocks());
 
+const baseUrl = () => 'http://127.0.0.1:8080';
+
 function mockFetch(status: number, body: unknown) {
   return vi.spyOn(globalThis, 'fetch').mockResolvedValue({
     ok: status >= 200 && status < 300,
@@ -23,15 +25,34 @@ const FULL_STATE = {
 };
 
 describe('SprintContext.sprintBlock', () => {
-  it('returns empty string before first fetch', () => {
+  it('asks nobody as long as no dashboard is set', async () => {
+    const spy = mockFetch(200, FULL_STATE);
     const ctx = new SprintContext();
+    expect(ctx.sprintBlock()).toBe('');
+    await ctx.refresh();
+    expect((await ctx.runMorningFetch()).status).toBe('unreachable');
+    expect(spy).not.toHaveBeenCalled();
+  });
+
+  it('drops what it knew when the dashboard is taken out of the settings', async () => {
+    mockFetch(200, FULL_STATE);
+    let url: string | undefined = 'http://127.0.0.1:8080';
+    const ctx = new SprintContext({ baseUrl: () => url });
+    await ctx.refresh();
+    expect(ctx.sprintBlock()).toContain('Sprint 42');
+    url = undefined;
+    expect(ctx.sprintBlock()).toBe('');
+  });
+
+  it('returns empty string before first fetch', () => {
+    const ctx = new SprintContext({ baseUrl });
     vi.spyOn(globalThis, 'fetch').mockResolvedValue({ ok: false, status: 503 } as Response);
     expect(ctx.sprintBlock()).toBe('');
   });
 
   it('returns built block after successful refresh', async () => {
     mockFetch(200, FULL_STATE);
-    const ctx = new SprintContext();
+    const ctx = new SprintContext({ baseUrl });
     await ctx.refresh();
     const block = ctx.sprintBlock();
     expect(block).toContain('Sprint 42');
@@ -44,14 +65,14 @@ describe('SprintContext.sprintBlock', () => {
 
   it('returns empty string when Sprint is not running', async () => {
     vi.spyOn(globalThis, 'fetch').mockRejectedValue(new Error('ECONNREFUSED'));
-    const ctx = new SprintContext();
+    const ctx = new SprintContext({ baseUrl });
     await ctx.refresh();
     expect(ctx.sprintBlock()).toBe('');
   });
 
   it('returns cached value within TTL without re-fetching', async () => {
     const spy = mockFetch(200, FULL_STATE);
-    const ctx = new SprintContext({ ttlMs: 60_000 });
+    const ctx = new SprintContext({ baseUrl, ttlMs: 60_000 });
     await ctx.refresh();
     ctx.sprintBlock(); // within TTL
     ctx.sprintBlock(); // still within TTL
@@ -60,7 +81,7 @@ describe('SprintContext.sprintBlock', () => {
 
   it('triggers background refresh when cache is stale', async () => {
     const spy = mockFetch(200, FULL_STATE);
-    const ctx = new SprintContext({ ttlMs: 0 }); // TTL = 0 → always stale
+    const ctx = new SprintContext({ baseUrl, ttlMs: 0 }); // TTL = 0 → always stale
     await ctx.refresh();
     spy.mockClear();
     ctx.sprintBlock(); // stale → fires background refresh
@@ -73,7 +94,7 @@ describe('SprintContext.sprintBlock', () => {
       ok: false,
       status: 503,
     } as Response);
-    const ctx = new SprintContext({ ttlMs: 60_000 });
+    const ctx = new SprintContext({ baseUrl, ttlMs: 60_000 });
     await ctx.refresh();
     spy.mockClear();
     ctx.sprintBlock(); // cached null, but fetchedAt is set → should NOT re-fetch
@@ -83,7 +104,7 @@ describe('SprintContext.sprintBlock', () => {
 
   it('applies TTL on network failure to prevent retry spam', async () => {
     const spy = vi.spyOn(globalThis, 'fetch').mockRejectedValue(new Error('ECONNREFUSED'));
-    const ctx = new SprintContext({ ttlMs: 60_000 });
+    const ctx = new SprintContext({ baseUrl, ttlMs: 60_000 });
     await ctx.refresh();
     spy.mockClear();
     ctx.sprintBlock(); // same — should NOT re-fetch within TTL
@@ -93,7 +114,7 @@ describe('SprintContext.sprintBlock', () => {
 
   it('handles state with no optional fields', async () => {
     mockFetch(200, {});
-    const ctx = new SprintContext();
+    const ctx = new SprintContext({ baseUrl });
     await ctx.refresh();
     // Should produce at minimum the header line without crashing
     const block = ctx.sprintBlock();
@@ -102,7 +123,7 @@ describe('SprintContext.sprintBlock', () => {
 
   it('shares one in-flight refresh between concurrent callers', async () => {
     const spy = mockFetch(200, FULL_STATE);
-    const ctx = new SprintContext();
+    const ctx = new SprintContext({ baseUrl });
     await Promise.all([ctx.refresh(), ctx.refresh(), ctx.refresh()]);
     expect(spy).toHaveBeenCalledTimes(1);
   });
@@ -112,7 +133,7 @@ describe('SprintContext.sprintBlock', () => {
       ...FULL_STATE,
       focus: [{ label: 'A' }, { label: 'B' }, { label: 'C' }, { label: 'D' }, { label: 'E' }],
     });
-    const ctx = new SprintContext();
+    const ctx = new SprintContext({ baseUrl });
     await ctx.refresh();
     const block = ctx.sprintBlock();
     expect(block).toContain('… and 2 more');
@@ -152,6 +173,7 @@ describe('SprintContext.runMorningFetch', () => {
 
   function ctxWith(impl: typeof globalThis.fetch) {
     return new SprintContext({
+      baseUrl,
       fetchImpl: impl,
       pollMs: 0,
       fetchTimeoutMs: 1_000,
@@ -164,7 +186,7 @@ describe('SprintContext.runMorningFetch', () => {
     const result = await ctxWith(impl).runMorningFetch();
     expect(result.status).toBe('refreshed');
     expect(result.lastFetch).toBe('T2');
-    expect(calls).toContain('POST http://127.0.0.1:5757/api/refresh');
+    expect(calls).toContain('POST http://127.0.0.1:8080/api/refresh');
   });
 
   it('treats a 409 as "someone else is already fetching" and waits for that run', async () => {

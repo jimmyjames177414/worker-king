@@ -16,9 +16,8 @@ import { writeJsonAtomic } from '../util/atomicJson.js';
  * onDidChange) and proxies it to the daemon over WS (`config.get`/`set`/
  * `changed`). For headless runs (`pnpm daemon`) there is no Electron to re-push
  * config, so the store can optionally back itself with a JSON file (mirroring
- * MemoryStore) — otherwise a standalone daemon would forget everything, including
- * an imported character card, on every restart. Persistence is opt-in so tests
- * and the app-proxied path stay in-memory.
+ * MemoryStore) — otherwise a standalone daemon would forget everything on every
+ * restart. Persistence is opt-in so tests and the app-proxied path stay in-memory.
  *
  * The config *shape* (schema, defaults) lives in `@workerking/shared` so the app
  * and daemon share one definition; this module only owns persistence + change

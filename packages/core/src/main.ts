@@ -38,6 +38,7 @@ import { WatchStore } from './proactive/WatchStore.js';
 import { EnvironmentContext } from './environment/EnvironmentContext.js';
 import { VaultContext } from './environment/VaultContext.js';
 import { SprintContext } from './sprint/SprintContext.js';
+import { sprintUrl } from './sprint/sprintUrl.js';
 import { SprintWatcher } from './sprint/SprintWatcher.js';
 import { morningProtocolBlock } from './sprint/morning.js';
 import { probeRuntimeFeatures, semanticMemoryStatus } from './runtime/features.js';
@@ -128,7 +129,7 @@ export interface PersonaContext {
   cwd?: string;
   /** OS-level orientation: repo roots + live listings + resolution rules. */
   environment?: Pick<EnvironmentContext, 'environmentBlock'>;
-  /** Global knowledge vault (context2) excerpts + usage rules. */
+  /** Global knowledge vault excerpts + usage rules. */
   vault?: Pick<VaultContext, 'vaultBlock'>;
   /** Compact sprint/standup summary from the local Sprint dashboard. */
   sprint?: Pick<SprintContext, 'sprintBlock' | 'lastMorningFetch'>;
@@ -208,15 +209,17 @@ function buildMcpServers(
 ) {
   const servers: Record<string, unknown> = { workerking: workerKingServer };
   if (config.get('localTranscriberEnabled') === true) {
-    const projectPath =
-      (config.get('localTranscriberPath') as string | undefined) ??
-      'C:/_repos/LocalTranscriber/src/LocalTranscriber.Mcp';
-    servers['local-transcriber'] = {
-      type: 'stdio',
-      command: 'dotnet',
-      args: ['run', '--project', projectPath, '--no-build'],
-      timeout: 60_000,
-    };
+    const projectPath = (config.get('localTranscriberPath') as string | undefined)?.trim();
+    if (projectPath) {
+      servers['local-transcriber'] = {
+        type: 'stdio',
+        command: 'dotnet',
+        args: ['run', '--project', projectPath, '--no-build'],
+        timeout: 60_000,
+      };
+    } else {
+      log.warn('LocalTranscriber is switched on, but its project path is not set in Settings');
+    }
   }
   return servers as ClaudeBackendOptions['mcpServers'];
 }
@@ -267,11 +270,26 @@ async function resolveBrain(
     for (const payload of pendingNotices.splice(0)) server.broadcast('proactive.notify', payload);
   });
 
-  // Subscribe to Sprint's SSE stream for proactive diff alerts. Starts immediately
-  // and reconnects with backoff when Sprint is down — silent when not running.
-  const sprintWatcher = new SprintWatcher(proactiveNotify, log.child('sprint-watcher'));
+  // Subscribe to the SSE stream of the user's sprint dashboard for proactive diff
+  // alerts. Reconnects with backoff when it is down; without an address in the
+  // settings it does nothing. The app pushes its settings after boot, so follow them.
+  const dashboard = () => sprintUrl(config);
+  const sprintWatcher = new SprintWatcher(proactiveNotify, dashboard, log.child('sprint-watcher'));
   sprintWatcher.start();
-  registerDisposable({ stop: () => sprintWatcher.stop() });
+  let watchedUrl = dashboard();
+  const offSprintUrl = config.onChange((key) => {
+    if (key !== 'sprintUrl' || dashboard() === watchedUrl) return;
+    watchedUrl = dashboard();
+    sprintWatcher.stop();
+    sprintWatcher.start();
+    proactiveHolder.manager?.reload(composeWatches(watchStore, watchedUrl !== undefined));
+  });
+  registerDisposable({
+    stop: () => {
+      offSprintUrl();
+      sprintWatcher.stop();
+    },
+  });
 
   const reminderScheduler = new ReminderScheduler({
     store: reminderStore,
@@ -322,7 +340,7 @@ async function resolveBrain(
     scheduleReminder,
     audit: (e) => log.child('tool').info(e.tool, { detail: e.detail }),
   });
-  // N1: gate the Claude Code toolset. Destructive tools (Bash/Write/Edit) are
+  // N1: gate the Claude Code toolset. Every tool not known to be harmless is
   // confirmed via a fail-closed UI round-trip in 'gated' mode (the default),
   // denied outright in 'readonly', or unchecked in 'auto'. Read live from config.
   const canUseTool = createToolPolicy({
@@ -401,6 +419,7 @@ async function resolveBrain(
         (config.get('voiceContextLevel') as VoiceContextLevel | undefined) ?? 'standard';
       const systemPrompt = computeVoiceContext(level, {
         assistantName: assistantName(),
+        hasDashboard: dashboard() !== undefined,
         capabilitySummary: lastManifest?.voiceSummary,
         persona: voicePersona(),
         orientation: voiceOrientation(),
@@ -421,7 +440,6 @@ async function resolveBrain(
         server.broadcast('capability.updated', { manifest });
         recomputeVoiceContext(); // the capability list feeds the voice prompt
       },
-      cwd,
     });
     // Replay the latest manifest + voice context to any client that connects after
     // they were built (chat command palette; overlay voice prompt).
@@ -440,6 +458,7 @@ async function resolveBrain(
       'claudeCwd',
       'repoRoots',
       'envNotes',
+      'sprintUrl',
       'memoryEnabled',
     ]);
     registerDisposable({
@@ -473,7 +492,7 @@ async function resolveBrain(
       // every tick is a Claude call that can only ever answer NONE. They get the
       // minimal read-only server (sprint state), never the full toolset — see
       // createBackgroundToolServer for why the scoping is on the server.
-      const backgroundToolServer = createBackgroundToolServer();
+      const backgroundToolServer = createBackgroundToolServer(config);
       const manager = new ProactiveManager({
         respond: (prompt) =>
           createClaudeBackend({
@@ -483,7 +502,7 @@ async function resolveBrain(
             allowedTools: BACKGROUND_TOOL_ALLOWLIST,
           }).respond(prompt, () => {}),
         notify: proactiveNotify,
-        watches: composeWatches(watchStore),
+        watches: composeWatches(watchStore, dashboard() !== undefined),
       });
       manager.start();
       proactiveHolder.manager = manager; // let the supervisor live-reload it
@@ -504,7 +523,15 @@ async function resolveBrain(
     // Plain ASCII, not an em dash: a Windows console/terminal not set to the
     // UTF-8 codepage (the common default) renders "—" as garbled "ΓÇö" mojibake,
     // corrupting exactly the log line meant to make daemon boot diagnosable.
-    log.info('Claude Code ready - using ClaudeBackend', { cwd, probeMs });
+    if (health.needsLogin) {
+      // Still the real brain: it works as soon as the user has logged in, and
+      // says the same in the chat until then.
+      log.warn('Claude Code found, but nobody is logged in - tasks will fail', {
+        hint: 'Run `claude login`.',
+      });
+    } else {
+      log.info('Claude Code ready - using ClaudeBackend', { cwd, probeMs });
+    }
     deferred.set(createClaudeBackend(claudeOpts));
     startCapabilities();
   } else {
@@ -560,8 +587,8 @@ export async function startDaemon(opts: StartDaemonOptions = {}): Promise<Runnin
   const vault = new VaultContext(() => config.get('vaultPath') as string | undefined, {
     fence: untrusted,
   });
-  // Compact sprint summary injected into Claude's persona — silent when Sprint is not running.
-  const sprint = new SprintContext();
+  // Compact sprint summary injected into Claude's persona — silent without a dashboard.
+  const sprint = new SprintContext({ baseUrl: () => sprintUrl(config) });
   // What optional, off-by-default features this daemon can actually reach. Seeded
   // from a package probe now and corrected by resolveBrain with what really
   // loaded, so Settings can disable a control instead of letting it no-op.

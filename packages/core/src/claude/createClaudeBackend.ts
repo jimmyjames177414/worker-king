@@ -1,4 +1,4 @@
-import { query, startup } from '@anthropic-ai/claude-agent-sdk';
+import { query, startup, type AccountInfo, type WarmQuery } from '@anthropic-ai/claude-agent-sdk';
 import { ClaudeBackend, type ClaudeBackendOptions } from './ClaudeBackend.js';
 
 /**
@@ -16,6 +16,31 @@ export type { ClaudeBackendOptions } from './ClaudeBackend.js';
 export interface ClaudeHealth {
   ok: boolean;
   detail?: string;
+  /** Claude Code runs, but has no login: the first task would fail. */
+  needsLogin?: boolean;
+}
+
+/** True only when Claude Code says that it has neither a login nor a key. */
+export function hasNoLogin(account: AccountInfo): boolean {
+  return (
+    account.apiProvider === 'firstParty' &&
+    account.tokenSource === 'none' &&
+    !account.apiKeySource &&
+    !account.subscriptionType
+  );
+}
+
+/** Ask the warm subprocess who is logged in; no prompt is sent. Unknown = false. */
+async function needsLogin(warm: WarmQuery, timeoutMs: number): Promise<boolean> {
+  const noPrompt = (async function* () {
+    await new Promise<never>(() => {});
+  })();
+  try {
+    const account = warm.query(noPrompt).accountInfo();
+    return hasNoLogin(await withTimeout(account, timeoutMs, 'account info timed out'));
+  } catch {
+    return false;
+  }
 }
 
 /**
@@ -29,14 +54,17 @@ export interface ClaudeHealth {
 export async function probeClaude(cwd?: string, timeoutMs = 8000): Promise<ClaudeHealth> {
   const warmPromise = startup({
     initializeTimeoutMs: timeoutMs,
-    options: cwd ? { cwd } : {},
+    // As in the working session (ClaudeBackend): without this, the hooks and MCP
+    // servers of the project folder would run here, before anybody is asked.
+    options: { settingSources: [], ...(cwd ? { cwd } : {}) },
   });
   try {
     const warm = await withTimeout(warmPromise, timeoutMs + 1000, 'probe timed out');
-    // `startup` resolves once the subprocess is initialized and authenticated.
-    // Close it immediately; boot spawns the working session lazily on first use.
+    // `startup` resolves once the subprocess is initialized, logged in or not.
+    // Close it after asking; boot spawns the working session lazily on first use.
+    const loginMissing = await needsLogin(warm, 2000);
     warm.close();
-    return { ok: true };
+    return { ok: true, needsLogin: loginMissing };
   } catch (err) {
     // On timeout the underlying startup keeps running; when it eventually
     // resolves, close it — otherwise the warmed subprocess is orphaned for the

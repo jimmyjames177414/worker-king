@@ -25,8 +25,11 @@
         align-items: center;
         justify-content: center;
       }
-      /* The avatar is the only interactive region; everything else is click-through. */
-      #avatar {
+      /*
+       * The avatar is the only interactive region; everything else is click-through.
+       * `:where` keeps these defaults weaker than the .avatar--* states below.
+       */
+      :where(#avatar) {
         --avatar-level: 0;
         width: 120px;
         height: 120px;

@@ -1,2 +1,8 @@
 packages:
   - 'packages/*'
+
+# pnpm 10 skips install scripts unless they are named here. Without electron's,
+# the Electron program is never downloaded and `pnpm app` cannot start.
+onlyBuiltDependencies:
+  - electron
+  - esbuild

@@ -64,10 +64,10 @@ describe('computePersonaAppend ambient context (F2)', () => {
 
   it('injects the active project from cwd', () => {
     const append = computePersonaAppend(new ConfigStore(), {
-      cwd: '/home/user/code/amethyst',
+      cwd: '/home/user/code/my-project',
       now: fixedNow,
     });
-    expect(append).toContain('Active project: amethyst (/home/user/code/amethyst)');
+    expect(append).toContain('Active project: my-project (/home/user/code/my-project)');
   });
 
   it('folds in the current conversation summary when present (closes N14)', () => {

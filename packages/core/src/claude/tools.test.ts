@@ -1,5 +1,10 @@
-import { describe, it, expect } from 'vitest';
-import { buildScreenTools, WORKERKING_TOOL_ALLOWLIST } from './tools.js';
+import { describe, it, expect, vi } from 'vitest';
+import {
+  buildScreenTools,
+  buildSprintDiffTool,
+  buildSprintStateTool,
+  WORKERKING_TOOL_ALLOWLIST,
+} from './tools.js';
 import { ConfigStore } from '../config/ConfigStore.js';
 import { FakeScreenContextProvider } from '../screen/ScreenContextProvider.js';
 
@@ -99,6 +104,22 @@ describe('screen-awareness tools', () => {
     const r = await getActiveWindow.handler({}, undefined);
     expect(r.isError).toBe(true);
     expect(textOf(r)).toContain('No main connected');
+  });
+
+  it('asks no dashboard until the user has entered the address of one', async () => {
+    const spy = vi.spyOn(globalThis, 'fetch').mockRejectedValue(new Error('ECONNREFUSED'));
+    try {
+      for (const build of [buildSprintStateTool, buildSprintDiffTool]) {
+        const none = await build(new ConfigStore()).handler({}, undefined);
+        expect(textOf(none)).toContain('No sprint dashboard is set up');
+      }
+      expect(spy).not.toHaveBeenCalled();
+      const config = new ConfigStore({ sprintUrl: ' 127.0.0.1:8080/ ' });
+      await buildSprintStateTool(config).handler({}, undefined);
+      expect(spy.mock.calls[0][0]).toBe('http://127.0.0.1:8080/api/state');
+    } finally {
+      spy.mockRestore();
+    }
   });
 
   it('exposes a stable allowlist', () => {

@@ -219,9 +219,10 @@ export type ConversationSummary = z.infer<typeof conversationSummarySchema>;
 
 /**
  * How the Claude Code toolset (Bash/Write/Edit, etc.) is permitted to run.
- * - `gated`  — destructive tools require an explicit confirmation (fail-closed).
+ * - `gated`  — every tool not known to be harmless requires an explicit
+ *   confirmation (fail-closed).
  * - `auto`   — the SDK default (no WorkerKing-side gate).
- * - `readonly` — deny mutating tools outright (used when acting on untrusted
+ * - `readonly` — deny those tools outright (used when acting on untrusted
  *   screen-derived input, and selectable by cautious users).
  */
 export const toolPermissionModeSchema = z.enum(['gated', 'auto', 'readonly']);
@@ -291,7 +292,13 @@ export const workerKingConfigSchema = z
     /** Free-text environment notes folded into the brain's ambient context. */
     envNotes: z.string().optional(),
     /**
-     * Global knowledge vault (a claude-obsidian/context2-style wiki). The brain
+     * Address of a sprint dashboard of the user's own, e.g. http://127.0.0.1:8080
+     * (what it must answer: README, "Tell it about your PC"). Empty = none: the
+     * daemon looks for no dashboard.
+     */
+    sprintUrl: z.string().optional(),
+    /**
+     * Global knowledge vault (an Obsidian-style wiki). The brain
      * is pointed at it (hot cache + index excerpts) for recall and filing.
      */
     vaultPath: z.string().optional(),
@@ -303,7 +310,7 @@ export const workerKingConfigSchema = z
     localTranscriberEnabled: z.boolean().optional(),
     /**
      * Path to the LocalTranscriber.Mcp project (used with `dotnet run --project`).
-     * Defaults to C:/_repos/LocalTranscriber/src/LocalTranscriber.Mcp.
+     * Without it the server is not registered.
      */
     localTranscriberPath: z.string().optional(),
   })
@@ -342,23 +349,13 @@ export const DEFAULT_CONFIG: WorkerKingConfig = {
   voiceContextLevel: 'standard',
   explainHotkey: 'Control+Shift+E',
   toolPermissionMode: 'gated',
-  repoRoots: ['C:\\_repos', '\\\\wsl.localhost\\Ubuntu-22.04\\home\\jamesamiller\\repos'],
-  // How to LAUNCH the known local apps. Without this the brain can see the repos
-  // (repoRoots listing) but has to go read each one's CLAUDE.md to guess a start
-  // command — so it either stalls or invents one. Keep in sync with the repos.
-  envNotes:
-    'Launching known local apps. ' +
-    'Sprint/standup dashboard (serves 127.0.0.1:5757, lives in WSL at ~/repos/sprint): ' +
-    'run `wsl.exe -d Ubuntu-22.04 -- bash -lc "cd ~/repos/sprint && ./runbook/debug.sh standup"`. ' +
-    'That start is idempotent (no-op if 5757 is already healthy) and backgrounds itself; ' +
-    'stop with ./runbook/stop-debug.sh. ' +
-    'LocalTranscriber (Windows, C:\\_repos\\LocalTranscriber): GUI is ' +
-    '`powershell -File C:\\_repos\\LocalTranscriber\\scripts\\run-app.ps1`. For transcription ' +
-    'itself prefer the local-transcriber MCP tools (start_transcription, tail_transcript, …) ' +
-    'when they are available — no shell needed. ' +
-    'General rule: start long-running servers detached/backgrounded, never block a turn on one.',
+  // About the user's own machine: empty until they fill it in (README, "Tell it
+  // about your PC"). Never ship anybody's folders or apps here.
+  repoRoots: [],
+  envNotes: '',
+  sprintUrl: '',
   localTranscriberEnabled: false,
-  localTranscriberPath: 'C:/_repos/LocalTranscriber/src/LocalTranscriber.Mcp',
+  localTranscriberPath: '',
 };
 
 /**

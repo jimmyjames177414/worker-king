@@ -91,7 +91,7 @@ describe('TaskManager', () => {
       },
     };
     const { tm } = makeManager(runner);
-    tm.create('build it', { cwd: 'C:\\_repos\\amethyst' });
+    tm.create('build it', { cwd: 'C:\\code\\my-project' });
     tm.create('and this one in the default project');
     await new Promise((r) => setTimeout(r, 0));
     expect(seen).toBeUndefined(); // second task: no override passed
@@ -104,9 +104,9 @@ describe('TaskManager', () => {
       },
     };
     const { tm: tm2 } = makeManager(runner2);
-    tm2.create('build it', { cwd: 'C:\\_repos\\amethyst' });
+    tm2.create('build it', { cwd: 'C:\\code\\my-project' });
     await new Promise((r) => setTimeout(r, 0));
-    expect(first).toEqual({ cwd: 'C:\\_repos\\amethyst' });
+    expect(first).toEqual({ cwd: 'C:\\code\\my-project' });
   });
 
   it('emits throttled progress for tool uses and a final done', async () => {

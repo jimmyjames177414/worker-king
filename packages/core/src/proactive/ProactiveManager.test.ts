@@ -1,5 +1,11 @@
 import { describe, it, expect, vi } from 'vitest';
-import { ProactiveManager, runWatch, defaultWatches, type Watch } from './ProactiveManager.js';
+import {
+  ProactiveManager,
+  composeWatches,
+  runWatch,
+  defaultWatches,
+  type Watch,
+} from './ProactiveManager.js';
 import type { ProactiveNotice } from '../claude/tools.js';
 
 const watch: Watch = { id: 'w', prompt: 'p', cron: '* * * * *' };
@@ -88,11 +94,16 @@ describe('ProactiveManager', () => {
     expect(scheduled).toEqual(['* * * * *']);
   });
 
+  it('runs the sprint watch only for a user with a sprint dashboard', () => {
+    expect(composeWatches()).toEqual([]);
+    expect(composeWatches(undefined, true).map((w) => w.id)).toEqual(['sprint-heads-up']);
+  });
+
   it('ships a default sprint watch on a working-hours schedule', () => {
     const watches = defaultWatches();
     expect(watches[0].id).toBe('sprint-heads-up');
     expect(watches[0].cron).toBe('0 9-17 * * 1-5');
-    expect(watches[0].timezone).toBe('America/Chicago');
+    expect(watches[0].timezone).toBeUndefined(); // the user's own time
     expect(watches[0].prompt).toContain('NONE');
     // It must reach the sprint tool, and must NOT re-report what SprintWatcher
     // already pushes over SSE (that would notify twice).

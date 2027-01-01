@@ -1,6 +1,6 @@
 # WorkerKing — Codex guide
 
-WorkerKing is a Windows-native, Jarvis-style desktop assistant: a small animated companion that
+WorkerKing is a desktop assistant for Windows that you talk to: a small animated companion that
 floats on the desktop plus an expandable chat window. It talks with a swappable voice, thinks with
 Codex (via the TypeScript Agent SDK, riding a Codex Pro/Max subscription), and discovers your
 skills/commands/agents/MCP servers to route work to them.
@@ -10,11 +10,11 @@ not use `npm` or `yarn`.
 
 ## Architecture — three processes, one localhost WebSocket bus
 
-| Process               | Runtime                                | Role                                                                                    |
-| --------------------- | -------------------------------------- | --------------------------------------------------------------------------------------- |
-| Electron **main**     | Node (Electron)                        | windows, tray, global hotkey, secrets, spawns/supervises the daemon                     |
-| Renderer: **overlay** | Chromium                               | avatar state machine + voice (mic/WebRTC)                                               |
-| Renderer: **chat**    | Chromium                               | text chat, transcript, tasks, settings                                                  |
+| Process               | Runtime                                | Role                                                                                   |
+| --------------------- | -------------------------------------- | -------------------------------------------------------------------------------------- |
+| Electron **main**     | Node (Electron)                        | windows, tray, global hotkey, secrets, spawns/supervises the daemon                    |
+| Renderer: **overlay** | Chromium                               | avatar state machine + voice (mic/WebRTC)                                              |
+| Renderer: **chat**    | Chromium                               | text chat, transcript, tasks, settings                                                 |
 | Core **daemon**       | plain Node (**zero Electron imports**) | Codex Agent SDK, supervisor, tasks, capability manifest, config, memory, **WS server** |
 
 The three UI processes reach the daemon over `localhost` WebSocket. Native-Windows vs WSL is only a
@@ -66,7 +66,7 @@ Run a single package with a filter, e.g. `pnpm --filter @workerking/core run bui
 
 WorkerKing logs only to the console — nothing hits a file by default, so Codex can't see a running
 session. The log-runner scripts fix that: launch a target with its output captured to a file, then
-snapshot it. (Mirrors Amethyst's `runbook` + `tail-logs`, adapted to this pnpm/Node/Electron repo.)
+snapshot it.
 
 - Start (backgrounded): `scripts/run-with-logs.ps1 -Target daemon|app` (extra args via `-ExtraArgs '...'`)
 - Snapshot logs: `scripts/tail-logs.ps1 [-Target all|daemon|app] [-Lines N] [-Errors]`

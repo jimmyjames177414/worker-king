@@ -1,5 +1,11 @@
-import type { Options, SDKMessage, SDKUserMessage } from '@anthropic-ai/claude-agent-sdk';
+import type {
+  HookCallback,
+  Options,
+  SDKMessage,
+  SDKUserMessage,
+} from '@anthropic-ai/claude-agent-sdk';
 import type { Brain } from '../brain/Brain.js';
+import { mustReachGate } from './toolPolicy.js';
 import { createLogger, type Logger } from '../util/logger.js';
 
 /**
@@ -47,9 +53,9 @@ export interface ClaudeBackendOptions {
   /** Permission posture for autonomous tool use. Phase 1 keeps the default. */
   permissionMode?: Options['permissionMode'];
   /**
-   * Per-call permission gate for the Claude Code toolset (N1). When set, the SDK
-   * asks it before running a tool that isn't pre-allowed — WorkerKing uses it to
-   * confirm/deny destructive tools (Bash/Write/Edit).
+   * Per-call permission gate for the Claude Code toolset (N1). When set, it is
+   * asked before every tool that isn't known to be harmless (see `bringToGate`) —
+   * WorkerKing uses it to confirm or deny them.
    */
   canUseTool?: Options['canUseTool'];
   /** Safety cap on turns per message. */
@@ -76,6 +82,21 @@ export interface ActivityHandlers {
   /** A complete thinking block. */
   onThinking?: (text: string) => void;
 }
+
+/**
+ * Sends a tool call to `canUseTool`. On its own the SDK consults `canUseTool`
+ * only for tools that Claude Code itself finds risky; this hook runs before every
+ * tool, a sub-agent's too, and closes that gap for the ones we don't know.
+ */
+const bringToGate: HookCallback = async (input) =>
+  input.hook_event_name === 'PreToolUse' &&
+  mustReachGate({
+    tool: input.tool_name,
+    input: input.tool_input as Record<string, unknown>,
+    permissionMode: input.permission_mode,
+  })
+    ? { hookSpecificOutput: { hookEventName: 'PreToolUse', permissionDecision: 'ask' } }
+    : {};
 
 export class ClaudeAuthError extends Error {
   constructor(message: string) {
@@ -159,7 +180,12 @@ export class ClaudeBackend implements Brain {
       settingSources: [],
       ...(cwd ? { cwd } : {}),
       ...(this.opts.permissionMode ? { permissionMode: this.opts.permissionMode } : {}),
-      ...(this.opts.canUseTool ? { canUseTool: this.opts.canUseTool } : {}),
+      ...(this.opts.canUseTool
+        ? {
+            canUseTool: this.opts.canUseTool,
+            hooks: { PreToolUse: [{ hooks: [bringToGate] }] },
+          }
+        : {}),
       ...(this.opts.maxTurns ? { maxTurns: this.opts.maxTurns } : {}),
       ...(this.opts.mcpServers ? { mcpServers: this.opts.mcpServers } : {}),
       ...(this.opts.allowedTools ? { allowedTools: this.opts.allowedTools } : {}),

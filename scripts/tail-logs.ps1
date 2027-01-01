@@ -5,7 +5,7 @@
   what a running target is doing.
 
 .DESCRIPTION
-  Reads two source kinds, mirroring the Amethyst pattern:
+  Reads two source kinds:
     - tail-logs/<target>.log        merged console captured by run-with-logs.ps1
     - tail-logs/app-logs/*.log      the daemon's own file log (also written under F5)
   Snapshot is the default. -Follow is ALWAYS time-bounded so it can never block.

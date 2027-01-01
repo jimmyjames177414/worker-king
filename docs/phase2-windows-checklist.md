@@ -48,7 +48,7 @@ here on Windows. Screen awareness (Track S) is already verified end-to-end in-co
       Electron main (`desktopCapturer`).
 - [ ] With `screenAwareness` off, Claude reports the feature is disabled.
 
-## Phase 4: settings, cards, capability discovery
+## Phase 4: settings, capability discovery
 
 ### Settings window (⚙ in the chat header)
 
@@ -57,12 +57,6 @@ here on Windows. Screen awareness (Track S) is already verified end-to-end in-co
 - [ ] Change assistant name / personality / model / hotkey / toggles → persists and
       takes effect live (next chat/voice reply reflects the new persona; new hotkey binds).
 - [ ] `screenAwareness` / `wakeWordEnabled` toggles reach the daemon/overlay.
-
-### Character cards
-
-- [ ] Import a SillyTavern `chara_card_v2` JSON → name + personality change; the next
-      reply speaks in that persona. (Verified in-container via golden tests; confirm the
-      file picker + live reload on Windows.)
 
 ### Capability discovery (verified in-container; confirm on Windows)
 

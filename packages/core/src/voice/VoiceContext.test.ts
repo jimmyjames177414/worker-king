@@ -3,7 +3,7 @@ import { computeVoiceContext, VOICE_BASE_PROMPT, MAX_VOICE_PROMPT_CHARS } from '
 
 const INPUT = {
   capabilitySummary: 'CAP: deploy, review',
-  persona: 'PERSONA: you are Jarvis',
+  persona: 'PERSONA: you are Robin',
   orientation: 'ORIENT: assisting Sam; projects: a, b',
   sprint: 'SPRINT: 2 days left',
   memory: 'MEMORY: prefers dark mode',
@@ -17,6 +17,11 @@ describe('computeVoiceContext', () => {
       expect(out).toContain(VOICE_BASE_PROMPT);
       expect(out).toContain('CAP:');
     }
+  });
+
+  it('makes "morning" a command only for a user with a sprint dashboard', () => {
+    expect(computeVoiceContext('thin', INPUT)).not.toContain('standup');
+    expect(computeVoiceContext('thin', { ...INPUT, hasDashboard: true })).toContain('standup');
   });
 
   it('thin = capability list only (no persona/orientation/sprint/memory/env)', () => {

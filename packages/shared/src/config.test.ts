@@ -6,6 +6,15 @@ describe('WorkerKing config schema', () => {
     expect(workerKingConfigSchema.safeParse(DEFAULT_CONFIG).success).toBe(true);
   });
 
+  it("ships nothing about anybody's own machine", () => {
+    expect(DEFAULT_CONFIG.repoRoots).toEqual([]);
+    expect(DEFAULT_CONFIG.envNotes).toBe('');
+    expect(DEFAULT_CONFIG.sprintUrl).toBe('');
+    expect(DEFAULT_CONFIG.localTranscriberPath).toBe('');
+    // No folder, address or start command may slip into any default.
+    expect(JSON.stringify(DEFAULT_CONFIG)).not.toMatch(/[A-Z]:[\\/]|\/home\/|wsl|127\.0\.0\.1/i);
+  });
+
   it('CONFIG_KEYS covers every declared field and stays in sync with the schema', () => {
     // Derived from the schema shape, so this guards against a field being added
     // without becoming pushable to the daemon.

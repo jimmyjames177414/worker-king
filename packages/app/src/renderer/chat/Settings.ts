@@ -1,5 +1,8 @@
-import type { RuntimeFeatures } from '@workerking/shared';
+import { completeHttpUrl, type RuntimeFeatures } from '@workerking/shared';
 import { formatAccelerator } from './accelerator.js';
+
+const SPRINT_HINT = 'Address of your own dashboard; leave empty if you have none';
+const NO_WEB_ADDRESS = 'Not saved: this is not a web address. Example: http://127.0.0.1:8080';
 
 /** The chat preload bridge surface Settings needs. */
 export interface SettingsBridge {
@@ -230,12 +233,12 @@ export class Settings {
         row(
           'Project folder',
           'The repo Claude works in by default',
-          `<input data-cfg="claudeCwd" value="${str('claudeCwd')}" placeholder="e.g. C:\\code\\amethyst">`,
+          `<input data-cfg="claudeCwd" value="${str('claudeCwd')}" placeholder="e.g. C:\\code\\my-project">`,
         ) +
           stack(
             'Repo roots',
             'One folder per line; their subfolders are your projects',
-            `<textarea data-cfg="repoRoots" data-cfg-lines rows="2" placeholder="C:\\_repos&#10;\\\\wsl.localhost\\Ubuntu-22.04\\home\\me\\repos">${strLines('repoRoots')}</textarea>`,
+            `<textarea data-cfg="repoRoots" data-cfg-lines rows="2" placeholder="C:\\code&#10;\\\\wsl.localhost\\Ubuntu\\home\\me\\code">${strLines('repoRoots')}</textarea>`,
           ) +
           stack(
             'Environment notes',
@@ -244,7 +247,7 @@ export class Settings {
           ) +
           row(
             'Knowledge vault',
-            'Your context2 / claude-obsidian folder',
+            'Folder of an Obsidian-style wiki that Claude keeps',
             `<input data-cfg="vaultPath" value="${str('vaultPath')}" placeholder="path to your vault">`,
           ),
       )}
@@ -253,11 +256,11 @@ export class Settings {
         'Permissions &amp; hotkeys',
         row(
           'Tool permissions',
-          'How file and shell changes are gated',
+          'What it may do without asking you',
           select('toolPermissionMode', cfg['toolPermissionMode'] ?? 'gated', [
-            ['gated', 'Ask before file/shell changes'],
+            ['gated', 'Ask before anything but looking'],
             ['auto', 'Allow all tools without asking'],
-            ['readonly', 'Never allow file/shell changes'],
+            ['readonly', 'Look only, never change anything'],
           ]),
         ) +
           row(
@@ -330,16 +333,21 @@ export class Settings {
 
       ${group(
         'Integrations',
-        toggle(
-          'localTranscriberEnabled',
-          'LocalTranscriber',
-          'Meeting transcription tools. Needs <code>dotnet build</code> in the project below, ' +
-            'and a daemon restart to take effect.',
+        row(
+          'Sprint dashboard',
+          SPRINT_HINT,
+          `<input data-cfg="sprintUrl" value="${str('sprintUrl')}" placeholder="e.g. http://127.0.0.1:8080">`,
         ) +
+          toggle(
+            'localTranscriberEnabled',
+            'LocalTranscriber',
+            'Meeting transcription tools. Needs <code>dotnet build</code> in the project below, ' +
+              'and a daemon restart to take effect.',
+          ) +
           row(
             'LocalTranscriber project',
             'Path passed to <code>dotnet run --project</code>',
-            `<input data-cfg="localTranscriberPath" value="${str('localTranscriberPath')}" placeholder="C:/_repos/LocalTranscriber/src/LocalTranscriber.Mcp">`,
+            `<input data-cfg="localTranscriberPath" value="${str('localTranscriberPath')}" placeholder="path to its LocalTranscriber.Mcp folder">`,
           ),
       )}
 
@@ -379,7 +387,7 @@ export class Settings {
       const isCheckbox = input instanceof HTMLInputElement && input.type === 'checkbox';
       const isLines = node.hasAttribute('data-cfg-lines');
       input.addEventListener('change', () => {
-        const value = isCheckbox
+        let value: unknown = isCheckbox
           ? (input as HTMLInputElement).checked
           : isLines
             ? input.value
@@ -387,6 +395,13 @@ export class Settings {
                 .map((l) => l.trim())
                 .filter(Boolean)
             : input.value;
+        if (key === 'sprintUrl') {
+          const url = input.value.trim() && completeHttpUrl(input.value);
+          const hint = input.closest('.set__row')?.querySelector('.set__hint');
+          if (hint) hint.textContent = url === undefined ? NO_WEB_ADDRESS : SPRINT_HINT;
+          if (url === undefined) return;
+          value = input.value = url;
+        }
         // A parent toggle flipping enables/disables its children immediately —
         // re-rendering instead would drop focus and the status line.
         if (isCheckbox) this.syncSubToggles();
