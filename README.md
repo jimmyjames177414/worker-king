@@ -212,8 +212,8 @@ scripts/stop-logs.ps1
 
 ## Configuration
 
-Settings live in `electron-store` (`%APPDATA%/workerking/config.json`). Secrets are stored
-separately via Windows DPAPI (`safeStorage`).
+With `pnpm app` on Windows, settings live in `%APPDATA%\@workerking\app\config.json`
+(`electron-store`). Secrets are stored separately via Windows DPAPI (`safeStorage`).
 
 | Key                | Default               | Description                                          |
 | ------------------ | --------------------- | ---------------------------------------------------- |
