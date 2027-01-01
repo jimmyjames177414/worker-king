@@ -1,5 +1,8 @@
-import type { RuntimeFeatures } from '@workerking/shared';
+import { completeHttpUrl, type RuntimeFeatures } from '@workerking/shared';
 import { formatAccelerator } from './accelerator.js';
+
+const SPRINT_HINT = 'Address of your own dashboard; leave empty if you have none';
+const NO_WEB_ADDRESS = 'Not saved: this is not a web address. Example: http://127.0.0.1:8080';
 
 /** The chat preload bridge surface Settings needs. */
 export interface SettingsBridge {
@@ -332,7 +335,7 @@ export class Settings {
         'Integrations',
         row(
           'Sprint dashboard',
-          'Address of your own dashboard; leave empty if you have none',
+          SPRINT_HINT,
           `<input data-cfg="sprintUrl" value="${str('sprintUrl')}" placeholder="e.g. http://127.0.0.1:8080">`,
         ) +
           toggle(
@@ -384,7 +387,7 @@ export class Settings {
       const isCheckbox = input instanceof HTMLInputElement && input.type === 'checkbox';
       const isLines = node.hasAttribute('data-cfg-lines');
       input.addEventListener('change', () => {
-        const value = isCheckbox
+        let value: unknown = isCheckbox
           ? (input as HTMLInputElement).checked
           : isLines
             ? input.value
@@ -392,6 +395,13 @@ export class Settings {
                 .map((l) => l.trim())
                 .filter(Boolean)
             : input.value;
+        if (key === 'sprintUrl') {
+          const url = input.value.trim() && completeHttpUrl(input.value);
+          const hint = input.closest('.set__row')?.querySelector('.set__hint');
+          if (hint) hint.textContent = url === undefined ? NO_WEB_ADDRESS : SPRINT_HINT;
+          if (url === undefined) return;
+          value = input.value = url;
+        }
         // A parent toggle flipping enables/disables its children immediately —
         // re-rendering instead would drop focus and the status line.
         if (isCheckbox) this.syncSubToggles();

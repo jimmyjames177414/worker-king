@@ -114,7 +114,7 @@ describe('screen-awareness tools', () => {
         expect(textOf(none)).toContain('No sprint dashboard is set up');
       }
       expect(spy).not.toHaveBeenCalled();
-      const config = new ConfigStore({ sprintUrl: ' http://127.0.0.1:8080/ ' });
+      const config = new ConfigStore({ sprintUrl: ' 127.0.0.1:8080/ ' });
       await buildSprintStateTool(config).handler({}, undefined);
       expect(spy.mock.calls[0][0]).toBe('http://127.0.0.1:8080/api/state');
     } finally {

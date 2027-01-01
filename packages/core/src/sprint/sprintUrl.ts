@@ -1,3 +1,4 @@
+import { completeHttpUrl } from '@workerking/shared';
 import type { ConfigStore } from '../config/ConfigStore.js';
 
 /**
@@ -5,6 +6,5 @@ import type { ConfigStore } from '../config/ConfigStore.js';
  * when none is set. Nothing in the daemon looks for a dashboard until it is.
  */
 export function sprintUrl(config: Pick<ConfigStore, 'get'>): string | undefined {
-  const url = config.get('sprintUrl') as string | undefined;
-  return url?.trim().replace(/\/+$/, '') || undefined;
+  return completeHttpUrl((config.get('sprintUrl') as string | undefined) ?? '');
 }
