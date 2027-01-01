@@ -25,7 +25,12 @@ export class SprintWatcher {
   ) {}
 
   start(): void {
-    if (!this.baseUrl()) return;
+    if (!this.baseUrl()) {
+      this.logger?.info(
+        'no sprint dashboard is set, so none is asked; its address goes into Settings, Integrations',
+      );
+      return;
+    }
     this.stopped = false;
     this.retryMs = 5_000;
     this.scheduleConnect(0);

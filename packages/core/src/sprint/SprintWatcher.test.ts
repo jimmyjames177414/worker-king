@@ -48,6 +48,16 @@ describe('SprintWatcher', () => {
     expect(spy.mock.calls.map((c) => c[0])).toEqual(['http://127.0.0.1:8080/events']);
   });
 
+  it('says in the log that no dashboard is set, and where to enter it', () => {
+    const info = vi.fn();
+    new SprintWatcher(
+      () => {},
+      () => undefined,
+      { info, warn: () => {} },
+    ).start();
+    expect(info.mock.calls).toEqual([[expect.stringContaining('Settings, Integrations')]]);
+  });
+
   it('calls notify with info on new tasks assigned', async () => {
     const notices: ProactiveNotice[] = [];
     const stream = sseStream([sseEvent('diff', { new: [{ id: 1, title: 'Task A' }] })]);

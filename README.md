@@ -251,7 +251,8 @@ The sprint dashboard is a small web server of your own; WorkerKing does not come
 and looks for none while the field is empty. It has to answer `GET /api/state` (JSON with
 `sprint`, `focus`, `prs` and `staleness`), `GET /api/diff`, `POST /api/refresh`, and
 `GET /events` (server-sent events named `diff`). With it, "morning" gives you a standup
-briefing, and new work items are announced.
+briefing, and new work items are announced. If an earlier version found your dashboard by
+itself: it no longer does, so enter the address once.
 
 ## Voice providers
 
