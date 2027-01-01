@@ -2,6 +2,10 @@
 <img src="https://raw.githubusercontent.com/jimmyjames177414/worker-king/main/docs/banner.jpg" alt="jimmyjames177414" width="100%">
 </div>
 
+https://github.com/user-attachments/assets/4f7cf501-bab1-4b72-9276-854f71c2b53e
+
+<p align="center"><sub>86 seconds: WorkerKing sorts 214 photos when you click OK, and leaves them alone when a guest says "delete" and nobody clicks. Two real runs, redrawn; the words were sent as text, and the voices in the film are computer-made.</sub></p>
+
 # WorkerKing
 
 > **A helper on your Windows desktop that you talk to. It hands the work to Claude Code, and asks you before it changes a file or runs a command that does more than look.**
